@@ -1,0 +1,900 @@
+# Blood Circle — Project Brief
+
+**Project Name:** Blood Circle  
+**Tagline:** Connecting Donors. Saving Lives.  
+**Project Type:** Blood Donation Application  
+**Target Market:** Bangladesh  
+**Status:** In Development  
+**Last Updated:** 19 December 2026
+
+---
+
+## 1. Project Overview
+
+Blood Circle is a blood donation platform designed to connect blood donors with people who need blood.
+
+The platform enables users to register as donors, search for potential donors, create blood donation requests, respond to donation requests, and manage donation activities.
+
+It also provides administrative capabilities for managing users and donation requests.
+
+The application aims to make blood donation coordination more accessible, organized, and transparent.
+
+### Core Objectives
+
+- Connect blood donors and recipients.
+- Make donor discovery easier.
+- Simplify blood donation request management.
+- Encourage voluntary blood donation.
+- Provide role-based administrative management.
+- Maintain reliable and secure application workflows.
+- Provide general educational information about blood donation.
+
+---
+
+## 2. Technology Stack
+
+### Frontend
+
+- Next.js App Router.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Component library to be finalized during frontend setup.
+- Lucide icons where appropriate.
+- Toast notifications for user feedback.
+
+### Backend
+
+- Node.js.
+- Express 5.
+- JavaScript ESM.
+- MongoDB Atlas.
+- Mongoose.
+- Better Auth.
+- Better Auth MongoDB adapter.
+- JWT authentication.
+- Zod validation.
+
+### External Services
+
+- ImgBB — Image hosting.
+- Stripe — Payment processing, subject to merchant eligibility.
+- Google Gemini API — AI chatbot.
+
+### Testing
+
+- Node.js built-in test runner.
+- Supertest for HTTP integration tests.
+- Appropriate mocks for external services.
+
+---
+
+## 3. User Roles
+
+Blood Circle has three application roles.
+
+### 3.1 Donor
+
+A donor can:
+
+- Register and log in.
+- Manage their profile.
+- Search for donors.
+- View public pending donation requests.
+- View their own donation requests.
+- Create donation requests.
+- Update or delete their own eligible requests.
+- Respond to eligible donation requests.
+- Participate in funding.
+- Use the AI chatbot.
+
+### 3.2 Volunteer
+
+A volunteer can:
+
+- Access the volunteer dashboard.
+- View dashboard statistics.
+- View all donation requests.
+- Filter donation requests.
+- Update donation request statuses according to permitted transitions.
+
+A volunteer cannot:
+
+- Manage application users.
+- Block or unblock users.
+- Change user roles.
+- Perform admin-only operations.
+
+**Permission clarification:** Detailed assignment requirements restrict volunteer privileges to viewing/filtering all requests and updating request status. These restrictions take precedence over the introductory description.
+
+### 3.3 Admin
+
+An admin can:
+
+- Access the admin dashboard.
+- View platform statistics.
+- View and manage all users.
+- Filter users by account status.
+- Block and unblock users.
+- Promote donors to volunteers.
+- Promote donors or volunteers to admins.
+- View and manage all donation requests.
+- Perform authorized administrative operations.
+
+---
+
+## 4. Authentication and Registration
+
+### 4.1 Registration
+
+The registration form must collect:
+
+| Field | Requirement |
+|---|---|
+| Name | Required |
+| Email | Required, unique |
+| Password | Required |
+| Confirm Password | Required for validation |
+| Avatar | Image upload through ImgBB |
+| Blood Group | One of eight supported groups |
+| District | Required |
+| Upazila | Required |
+
+Supported blood groups:
+
+- A+
+- A-
+- B+
+- B-
+- AB+
+- AB-
+- O+
+- O-
+
+Registration rules:
+
+- Email must be unique.
+- Password must satisfy authentication policy.
+- Password confirmation must match.
+- Default application role must be `donor`.
+- Default account status must be `active`.
+- Users cannot select their own privileged role.
+- Password confirmation must never be stored.
+- Email verification is not required by the assignment.
+- Social login is not required.
+
+### 4.2 Login
+
+Users must be able to log in using email and password.
+
+Authentication must be managed by Better Auth.
+
+### 4.3 Protected APIs
+
+Private API endpoints must require a valid authentication token.
+
+The backend must independently verify:
+
+- Token signature.
+- Token expiration.
+- Token issuer and audience.
+- User identity.
+- Current application role.
+- Current account status.
+
+Blocked users must not access protected application functionality.
+
+---
+
+## 5. Public Website
+
+### 5.1 Homepage
+
+The public homepage must include:
+
+1. Navbar.
+2. Hero section.
+3. Join as Donor action.
+4. Search Donors action.
+5. How It Works section.
+6. Featured pending donation requests.
+7. Why Blood Circle section.
+8. Impact or informational section.
+9. Contact section.
+10. Footer.
+
+The homepage must clearly communicate the purpose of Blood Circle.
+
+Do not display fabricated statistics.
+
+### 5.2 Public Navigation
+
+The navigation should provide access to:
+
+- Home.
+- Search Donors.
+- Donation Requests.
+- Funding.
+- Login.
+- Registration.
+
+Authenticated users may see dashboard navigation according to their role.
+
+### 5.3 Public Donation Requests
+
+Unauthenticated users can view pending donation requests.
+
+Public listings may show the information needed to understand a request.
+
+Sensitive request details must not be exposed publicly.
+
+Full donation request details require authentication.
+
+---
+
+## 6. Donor Search
+
+### 6.1 Search Criteria
+
+Users must be able to search for donors using:
+
+- Blood group.
+- District.
+- Upazila.
+
+Search must support combinations of these criteria.
+
+### 6.2 Search Behavior
+
+Before a search is submitted, donor information must not be displayed.
+
+After search submission:
+
+- Return matching eligible donor profiles.
+- Apply all provided filters.
+- Exclude blocked accounts.
+- Do not expose passwords or authentication data.
+- Return only necessary public donor information.
+
+The backend must validate search parameters.
+
+---
+
+## 7. User Profile Management
+
+Route:
+
+`/dashboard/profile`
+
+Users can:
+
+- View their profile.
+- Update their name.
+- Update their avatar.
+- Update their district.
+- Update their upazila.
+- Update their blood group.
+
+The email address must remain immutable through ordinary profile editing.
+
+The backend must prevent users from modifying:
+
+- Their role.
+- Their account status.
+- Another user's profile.
+
+Avatar changes must use the backend upload integration.
+
+---
+
+## 8. Donation Request Management
+
+### 8.1 Create Donation Request
+
+Route:
+
+`/dashboard/create-donation-request`
+
+The request form must contain:
+
+| Field | Requirement |
+|---|---|
+| Requester Name | Authenticated user's name, read-only |
+| Requester Email | Authenticated user's email, read-only |
+| Recipient Name | Required |
+| Recipient District | Required |
+| Recipient Upazila | Required |
+| Hospital Name | Required |
+| Full Address | Required |
+| Blood Group | Required |
+| Donation Date | Required |
+| Donation Time | Required |
+| Request Message | Required |
+
+The initial request status must be:
+
+`pending`
+
+Only authenticated, active users may create requests.
+
+Blocked users must be prevented from creating donation requests.
+
+The backend must derive requester identity from the authenticated user rather than trusting client-supplied identity fields.
+
+### 8.2 Donation Request Listing
+
+Public users may view pending donation requests.
+
+Authenticated users may view full request details.
+
+Donors must be able to view their own requests from the dashboard.
+
+### 8.3 My Donation Requests
+
+Route:
+
+`/dashboard/my-donation-requests`
+
+Requirements:
+
+- Display requests created by the authenticated user.
+- Filter by request status.
+- Support pagination if implemented.
+- Otherwise, provide a usable complete listing.
+
+Supported statuses:
+
+- `pending`
+- `inprogress`
+- `done`
+- `canceled`
+
+### 8.4 Donation Request Details
+
+Route:
+
+`/dashboard/donation-requests/[id]`
+
+Requirements:
+
+- Authentication required.
+- Show complete request details.
+- Enforce appropriate ownership and role permissions.
+- Never expose private details through public API responses.
+
+### 8.5 Donation Request Status
+
+Allowed statuses:
+
+- `pending`
+- `inprogress`
+- `done`
+- `canceled`
+
+A donor may update their own request from `inprogress` to:
+
+- `done`
+- `canceled`
+
+A donor cannot arbitrarily change completed or canceled requests.
+
+Volunteers may update statuses within their permitted scope.
+
+Admins may manage all donation requests.
+
+The backend must enforce valid state transitions.
+
+### 8.6 Respond to a Donation Request
+
+When an authenticated donor chooses to donate:
+
+1. Open a confirmation modal.
+2. Show donor name and email as read-only.
+3. Allow confirmation or cancellation.
+4. On successful confirmation, change the request status from `pending` to `inprogress`.
+
+The operation must be protected against invalid repeated or concurrent state transitions.
+
+Do not expose donor credentials or private profile fields.
+
+---
+
+## 9. Donor Dashboard
+
+The donor dashboard home must show:
+
+- A welcome message.
+- The authenticated donor's information.
+- Up to three recent donation requests created by the donor.
+- Request recipient.
+- Location.
+- Donation date and time.
+- Blood group.
+- Request status.
+- Appropriate request actions.
+
+The donor must be able to navigate to all their donation requests.
+
+---
+
+## 10. Admin Dashboard
+
+### 10.1 Dashboard Statistics
+
+Route:
+
+`/dashboard`
+
+Display:
+
+- Total users.
+- Total funding.
+- Total donation requests.
+
+Statistics must be calculated from database records.
+
+Do not use hardcoded values.
+
+### 10.2 Manage All Users
+
+Route:
+
+`/dashboard/all-users`
+
+Admin capabilities:
+
+- View users.
+- Filter active users.
+- Filter blocked users.
+- Block users.
+- Unblock users.
+- Promote donors to volunteers.
+- Promote donors or volunteers to admins.
+
+Security requirements:
+
+- Admin-only API authorization.
+- Prevent users from promoting themselves through unauthorized operations.
+- Prevent ordinary users from changing account roles.
+- Prevent unauthorized account-status changes.
+
+### 10.3 Manage All Donation Requests
+
+Route:
+
+`/dashboard/all-blood-donation-request`
+
+Admin capabilities:
+
+- View all donation requests.
+- View request details.
+- Filter requests.
+- Manage request records.
+- Update request statuses.
+- Perform authorized administrative operations.
+
+---
+
+## 11. Volunteer Dashboard
+
+The volunteer dashboard home must display the same general statistics available to admins:
+
+- Total users.
+- Total funding.
+- Total donation requests.
+
+However, data visibility does not imply administrative permissions.
+
+Volunteer capabilities:
+
+- View all donation requests.
+- Filter donation requests.
+- Update permitted request statuses.
+
+Volunteer restrictions:
+
+- No user blocking/unblocking.
+- No role management.
+- No admin-only user operations.
+- No unrestricted administrative management.
+
+The backend must enforce these restrictions even if the frontend is modified.
+
+---
+
+## 12. Funding
+
+### 12.1 Funding Page
+
+Route:
+
+`/funding`
+
+Requirements:
+
+- Display available funding information.
+- Display previous contributions.
+- Allow authenticated users to initiate a contribution.
+- Provide a Stripe-powered payment experience.
+
+
+### 12.2 Stripe Integration
+
+Stripe is the selected payment gateway.
+
+The project will use the user's existing US Stripe account and USD as its fixed payment currency.
+
+Development requirements:
+
+- Use Stripe Test Mode during development.
+- Create Checkout sessions through the backend.
+- Use `usd` as the Stripe Checkout currency.
+- Store the application currency as uppercase `USD`.
+- Represent payment amounts as integer cents.
+- Do not allow frontend users to select or override the payment currency.
+- Validate payment amounts server-side.
+- Keep secret keys on the backend.
+- Verify webhook signatures using the original request body.
+- Process payment events idempotently.
+- Store transaction records.
+- Count only verified successful contributions.
+- Do not trust browser redirects as payment confirmation.
+
+
+
+### 12.3 Production Restrictions
+
+Production payment activation requires verification of:
+
+- The user's US Stripe account is active and accessible.
+- Required business and identity verification is complete.
+- USD payment processing is enabled.
+- Settlement and payout arrangements are configured.
+- Live Mode is available.
+- Production webhook endpoint and signing secret are configured.
+
+The existence of a US Stripe account does not automatically confirm production readiness.
+
+Do not use fabricated business information, identities, or bank details.
+
+Do not expose Stripe credentials.
+
+
+
+### 12.4 Funding Data
+
+The funding history must contain only verified successful contributions.
+
+Payment requirements:
+
+- The initial implementation supports USD only.
+- Pending, failed, canceled, or unverified transactions must not be counted as successful funding.
+- Store amounts as integer cents.
+- Store the currency code as `USD`.
+- Calculate funding totals from verified successful payment records.
+- Keep payment amount and currency validation on the backend.
+
+
+## 13. AI Chatbot
+
+The application must include an AI-powered chatbot using Google Gemini API.
+
+### 13.1 Supported Topics
+
+- Blood donation eligibility.
+- Donation preparation.
+- Donation process.
+- Post-donation care.
+- General blood donation education.
+
+### 13.2 Safety Requirements
+
+The chatbot must:
+
+- Provide general educational information.
+- Avoid presenting itself as a doctor.
+- Avoid diagnosing medical conditions.
+- Avoid providing personalized medical clearance.
+- Recommend consulting a qualified healthcare professional for personal medical advice.
+
+The Gemini API key must remain on the backend.
+
+The backend must handle provider errors and apply appropriate request limits.
+
+---
+
+## 14. Image Upload
+
+Use ImgBB for image hosting.
+
+Primary use case:
+
+- User avatar uploads.
+
+Requirements:
+
+- Upload through the backend.
+- Validate file type.
+- Validate file size.
+- Handle upload failures.
+- Return a safe image URL.
+- Never expose the ImgBB API key.
+
+---
+
+## 15. Account and Access Rules
+
+### 15.1 Account Status
+
+Supported statuses:
+
+- `active`
+- `blocked`
+
+Blocked users must not perform protected application operations.
+
+### 15.2 Default Values
+
+Newly registered users must receive:
+
+- Role: `donor`
+- Status: `active`
+
+These values must be controlled by the backend.
+
+### 15.3 Role Enforcement
+
+Frontend navigation and hidden buttons are not security controls.
+
+All privileged operations must enforce permissions at the API level.
+
+---
+
+## 16. User Interface Requirements
+
+### 16.1 Design Direction
+
+Design style: Modern Healthcare.
+
+Brand palette:
+
+- Navy: `#142B4A`
+- Coral: `#E84D5B`
+- Light Background: `#F4F7FA`
+- White: `#FFFFFF`
+
+Use accessible contrast, consistent spacing, responsive layouts, and readable typography.
+
+### 16.2 Dashboard Design
+
+The dashboard should use:
+
+- Navy sidebar.
+- White content area.
+- Coral primary actions.
+- Consistent cards and tables.
+- Responsive navigation.
+
+Dashboard navigation must be role-aware.
+
+### 16.3 User Feedback
+
+Use toast notifications for success and error feedback.
+
+Provide:
+
+- Loading states.
+- Empty states.
+- Error states.
+- Confirmation dialogs for destructive or important operations.
+- Accessible form validation messages.
+
+---
+
+## 17. Functional Requirements
+
+The application must support:
+
+- [ ] User registration.
+- [ ] User login.
+- [ ] Authentication persistence.
+- [ ] JWT-protected API endpoints.
+- [ ] Role-based authorization.
+- [ ] User profile management.
+- [ ] Avatar uploads.
+- [ ] Donor search.
+- [ ] Public pending request listing.
+- [ ] Private donation request details.
+- [ ] Donation request creation.
+- [ ] Donation request editing.
+- [ ] Donation request deletion.
+- [ ] Donation request status management.
+- [ ] Donor confirmation workflow.
+- [ ] Donor dashboard.
+- [ ] Volunteer dashboard.
+- [ ] Admin dashboard.
+- [ ] User management.
+- [ ] Funding history.
+- [ ] Stripe Test Mode integration.
+- [ ] Stripe webhook verification.
+- [ ] Gemini chatbot.
+- [ ] Responsive public website.
+- [ ] Responsive dashboards.
+- [ ] USD-only contribution processing.
+- [ ] Backend-enforced USD currency and integer-cent validation.
+
+---
+
+## 18. Non-Functional Requirements
+
+### Security
+
+- Secure authentication.
+- Server-side authorization.
+- Input validation.
+- Safe error responses.
+- Secret management.
+- Payment verification.
+- Protection against unauthorized data access.
+
+### Maintainability
+
+- Modular backend.
+- Reusable frontend components.
+- Consistent naming.
+- Clear separation of responsibilities.
+- Documented API contracts.
+- Automated tests.
+
+### Reliability
+
+- Database connection management.
+- Graceful server shutdown.
+- Consistent error handling.
+- Safe handling of external service failures.
+- Idempotent payment event processing.
+
+### Performance
+
+- Appropriate database indexes.
+- Efficient database queries.
+- Avoid unnecessary data retrieval.
+- Pagination for large collections where appropriate.
+- Avoid unnecessary frontend rendering and network requests.
+
+### Accessibility
+
+- Semantic HTML.
+- Keyboard accessibility.
+- Clear form labels.
+- Accessible feedback.
+- Sufficient color contrast.
+
+---
+
+## 19. Out of Scope
+
+Unless assignment requirements change, do not add:
+
+- Social authentication.
+- Email verification workflows.
+- Password reset workflows.
+- Subscription systems.
+- Recurring payments.
+- Multi-currency payment selection.
+- Advanced hospital management.
+- Real-time chat between donors and recipients.
+- Unrequested mobile applications.
+- Unnecessary third-party services.
+
+---
+
+## 20. Acceptance Criteria
+
+Blood Circle is considered assignment-ready when:
+
+### Authentication
+
+- Users can register and log in.
+- Application profiles are created correctly.
+- JWT-protected APIs work.
+- Blocked users are denied protected access.
+
+### User Management
+
+- Users can manage permitted profile fields.
+- Email remains immutable through ordinary profile editing.
+- Admin user-management operations work correctly.
+- Volunteers cannot perform admin-only operations.
+
+### Donor Discovery
+
+- Search requires submitted search criteria.
+- Search filters work correctly.
+- Blocked users are excluded.
+- Sensitive profile information is not exposed.
+
+### Donation Requests
+
+- Authenticated users can create requests.
+- Requester information is derived from the authenticated user.
+- Request ownership is enforced.
+- Public and private data boundaries are correct.
+- Request status transitions follow business rules.
+- Donor confirmation workflow works correctly.
+
+### Dashboards
+
+- Donor dashboard displays relevant personal data.
+- Volunteer dashboard displays permitted statistics and requests.
+- Admin dashboard displays platform statistics and management functions.
+
+### Funding
+
+- Stripe Test Mode works.
+- Payment records are created correctly.
+- Webhook signatures are verified.
+- Duplicate events do not create duplicate successful payments.
+- Unverified payments are never counted as successful funding.
+
+### AI Chatbot
+
+- General blood donation questions receive useful responses.
+- Medical limitations are clearly communicated.
+- API secrets remain private.
+
+### Quality
+
+- Required automated tests pass.
+- Application builds successfully.
+- No critical security issue remains.
+- Deployment configuration is documented.
+- No required assignment feature is missing.
+
+---
+
+## 21. Implementation Priority
+
+Recommended implementation sequence:
+
+1. Backend foundation.
+2. Authentication and registration.
+3. User profile management.
+4. User management and RBAC.
+5. Donation request management.
+6. Donor search.
+7. Dashboard statistics.
+8. Image uploads.
+9. Funding and Stripe integration.
+10. Gemini chatbot.
+11. Backend integration testing.
+12. Frontend foundation.
+13. Public website.
+14. Authentication UI.
+15. Donor dashboard.
+16. Volunteer dashboard.
+17. Admin dashboard.
+18. Funding UI.
+19. AI chatbot UI.
+20. End-to-end testing and deployment.
+
+---
+
+## 22. Source of Truth
+
+This document defines the product requirements and assignment scope.
+
+Technical implementation must also follow:
+
+- `DECISIONS.md`
+- `ARCHITECTURE.md`
+- `DATABASE_DESIGN.md`
+- `AUTH_AND_RBAC.md`
+- `API_CONTRACT.md`
+- `AGENTS.md`
+
+If requirements conflict, do not silently choose an interpretation. Document the conflict and resolve it before implementation.
+
+---
+
+**End of Project Brief**
