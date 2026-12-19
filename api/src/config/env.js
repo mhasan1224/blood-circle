@@ -25,34 +25,55 @@ const booleanFromEnv = (defaultValue) =>
     z.boolean(),
   );
 
-const envSchema = z.object({
-  NODE_ENV: z
-    .enum(["development", "production", "test"])
-    .default("development"),
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(["development", "production", "test"])
+      .default("development"),
 
-  PORT: z.coerce.number().int().min(1).max(65535).default(5000),
+    PORT: z.coerce.number().int().min(1).max(65535).default(5000),
 
-  CLIENT_URL: z.string().url().default("http://localhost:3000"),
-  SERVER_URL: z.string().url().default("http://localhost:5000"),
+    CLIENT_URL: z.string().url().default("http://localhost:3000"),
+    SERVER_URL: z.string().url().default("http://localhost:5000"),
 
-  MONGODB_URI: z.string().trim().min(1, "MONGODB_URI is required"),
-  DB_NAME: z.string().trim().min(1).default("blood_circle"),
+    MONGODB_URI: z.string().trim().min(1, "MONGODB_URI is required"),
+    DB_NAME: z.string().trim().min(1).default("blood_circle"),
 
-  BETTER_AUTH_SECRET: z
-  .string()
-  .trim()
-  .min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
-  BETTER_AUTH_URL: z.string().url().default("http://localhost:5000"),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .trim()
+      .min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
 
-  IMGBB_API_KEY: optionalSecret,
+    BETTER_AUTH_URL: z.string().url().default("http://localhost:5000"),
 
-  PAYMENT_ENABLED: booleanFromEnv(false),
-  SSLCOMMERZ_STORE_ID: optionalSecret,
-  SSLCOMMERZ_STORE_PASSWORD: optionalSecret,
-  SSLCOMMERZ_IS_LIVE: booleanFromEnv(false),
+    IMGBB_API_KEY: optionalSecret,
 
-  GEMINI_API_KEY: optionalSecret,
-});
+    PAYMENT_ENABLED: booleanFromEnv(false),
+    STRIPE_SECRET_KEY: optionalSecret,
+    STRIPE_WEBHOOK_SECRET: optionalSecret,
+
+    GEMINI_API_KEY: optionalSecret,
+  })
+  .superRefine((config, context) => {
+    if (!config.PAYMENT_ENABLED) return;
+
+    if (!config.STRIPE_SECRET_KEY) {
+      context.addIssue({
+        code: "custom",
+        path: ["STRIPE_SECRET_KEY"],
+        message: "STRIPE_SECRET_KEY is required when payments are enabled.",
+      });
+    }
+
+    if (!config.STRIPE_WEBHOOK_SECRET) {
+      context.addIssue({
+        code: "custom",
+        path: ["STRIPE_WEBHOOK_SECRET"],
+        message:
+          "STRIPE_WEBHOOK_SECRET is required when payments are enabled.",
+      });
+    }
+  });
 
 const result = envSchema.safeParse(process.env);
 
