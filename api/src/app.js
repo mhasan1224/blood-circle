@@ -1,0 +1,50 @@
+
+import express from "express";
+import cors from "cors";
+
+import { env } from "./config/env.js";
+import { authHandler } from "./modules/auth/routes/auth.routes.js";
+
+import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
+import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import { errorMiddleware } from "./middleware/error.middleware.js";
+
+import healthRouter from "./modules/health/routes/health.routes.js";
+
+const app = express();
+
+// Request tracking
+app.use(requestIdMiddleware);
+
+// CORS configuration
+app.use(
+  cors({
+    origin: env.CLIENT_URL,
+    credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Request-ID",
+    ],
+    exposedHeaders: ["X-Request-ID"],
+    optionsSuccessStatus: 204,
+  }),
+);
+
+// Better Auth must run before body parsing.
+app.all("/api/auth/{*any}", authHandler);
+
+// Global request parsing for application APIs
+app.use(express.json({ limit: "1mb" }));
+
+// Application routes
+app.use("/api/health", healthRouter);
+
+// Handle unknown routes
+app.use(notFoundMiddleware);
+
+// Centralized error handler
+app.use(errorMiddleware);
+
+export default app;
