@@ -51,10 +51,31 @@ const envSchema = z
     PAYMENT_ENABLED: booleanFromEnv(false),
     STRIPE_SECRET_KEY: optionalSecret,
     STRIPE_WEBHOOK_SECRET: optionalSecret,
+    STRIPE_MIN_AMOUNT_MINOR: z.coerce
+      .number()
+      .int()
+      .min(50)
+      .max(99_999_999)
+      .default(50),
+    STRIPE_MAX_AMOUNT_MINOR: z.coerce
+      .number()
+      .int()
+      .min(50)
+      .max(99_999_999)
+      .default(99_999_999),
 
     GEMINI_API_KEY: optionalSecret,
   })
   .superRefine((config, context) => {
+    if (config.STRIPE_MIN_AMOUNT_MINOR > config.STRIPE_MAX_AMOUNT_MINOR) {
+      context.addIssue({
+        code: "custom",
+        path: ["STRIPE_MAX_AMOUNT_MINOR"],
+        message:
+          "STRIPE_MAX_AMOUNT_MINOR must be at least STRIPE_MIN_AMOUNT_MINOR.",
+      });
+    }
+
     if (!config.PAYMENT_ENABLED) return;
 
     if (!config.STRIPE_SECRET_KEY) {

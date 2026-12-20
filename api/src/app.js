@@ -10,6 +10,10 @@ import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 
 import healthRouter from "./modules/health/routes/health.routes.js";
+import analyticsRouter from "./modules/analytics/routes/analytics.routes.js";
+import fundingsRouter from "./modules/fundings/routes/fundings.routes.js";
+import usersRouter from "./modules/users/routes/users.routes.js";
+import donationRequestsRouter from "./modules/donation-requests/routes/donation-requests.routes.js";
 
 const app = express();
 
@@ -35,11 +39,17 @@ app.use(
 // Better Auth must run before body parsing.
 app.all("/api/auth/{*any}", authHandler);
 
+// Stripe signatures must be checked against the untouched request body.
+app.use("/api/fundings", fundingsRouter);
+
 // Global request parsing for application APIs
 app.use(express.json({ limit: "1mb" }));
 
 // Application routes
 app.use("/api/health", healthRouter);
+app.use("/api/analytics", analyticsRouter);
+app.use("/api/users", usersRouter);
+app.use("/api/donation-requests", donationRequestsRouter);
 
 // Handle unknown routes
 app.use(notFoundMiddleware);

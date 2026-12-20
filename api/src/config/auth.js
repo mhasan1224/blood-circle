@@ -6,6 +6,7 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { env } from "./env.js";
 import { getDatabase, getMongoClient } from "./database.js";
 import { syncUserProfile } from "../modules/users/services/user-profile-sync.service.js";
+import { validateRegistrationRequest } from "../modules/users/validations/registration.validation.js";
 
 export const auth = betterAuth({
   appName: "Blood Circle",
@@ -27,11 +28,15 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
   },
 
+  hooks: {
+    before: validateRegistrationRequest,
+  },
+
   databaseHooks: {
     user: {
       create: {
-        after: async (user) => {
-          await syncUserProfile(user);
+        after: async (user, context) => {
+          await syncUserProfile(user, context);
         },
       },
     },

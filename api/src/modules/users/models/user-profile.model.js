@@ -1,5 +1,6 @@
 
 import mongoose from "mongoose";
+import { isApprovedAvatarUrl } from "../avatar-url.js";
 
 const BLOOD_GROUPS = [
   "A+",
@@ -46,6 +47,10 @@ const userProfileSchema = new mongoose.Schema(
       type: String,
       default: null,
       trim: true,
+      validate: {
+        validator: (value) => value === null || isApprovedAvatarUrl(value),
+        message: "Avatar must use the approved HTTPS ImgBB host.",
+      },
     },
 
     bloodGroup: {
@@ -86,6 +91,10 @@ const userProfileSchema = new mongoose.Schema(
     collection: "userProfiles",
   },
 );
+
+userProfileSchema.index({ role: 1 });
+userProfileSchema.index({ status: 1 });
+userProfileSchema.index({ bloodGroup: 1, district: 1, upazila: 1 });
 
 const UserProfile =
   mongoose.models.UserProfile ||
