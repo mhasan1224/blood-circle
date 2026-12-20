@@ -92,6 +92,29 @@ const toPrivateRequest = (request) => ({
   updatedAt: isoDateTime(request.updatedAt),
 });
 
+const toDonorPendingRequest = (request) => ({
+  id: request._id.toString(),
+  assignedDonor: null,
+  recipientName: request.recipientName,
+  recipientDistrict: request.recipientDistrict,
+  recipientUpazila: request.recipientUpazila,
+  hospitalName: request.hospitalName,
+  fullAddress: request.fullAddress,
+  bloodGroup: request.bloodGroup,
+  donationDate: dateOnly(request.donationDate),
+  donationTime: request.donationTime,
+  requestMessage: request.requestMessage,
+  status: request.status,
+  createdAt: isoDateTime(request.createdAt),
+  updatedAt: isoDateTime(request.updatedAt),
+});
+
+const isAuthorizedPrivateViewer = (user, request) =>
+  user.role === "volunteer" ||
+  user.role === "admin" ||
+  request.requesterId === user.id ||
+  request.assignedDonorId === user.id;
+
 const toPublicRequest = (request) => ({
   id: request._id.toString(),
   recipientDistrict: request.recipientDistrict,
@@ -204,7 +227,7 @@ export const createDonationRequest = async (user, input) => {
 export const listPublicDonationRequests = async ({ page, limit }) => {
   try {
     return await listRequests({
-      filter: { status: "pending" },
+      filter: { status: "pending", assignedDonorId: null },
       page,
       limit,
       projection: PUBLIC_PROJECTION,
@@ -268,6 +291,7 @@ export const getDonationRequest = async (user, id) => {
     filter.$or = [
       { requesterId: user.id },
       { assignedDonorId: user.id },
+      { status: "pending", assignedDonorId: null },
     ];
   } else if (user?.role !== "volunteer" && user?.role !== "admin") {
     throw forbidden();
@@ -280,7 +304,15 @@ export const getDonationRequest = async (user, id) => {
       throw requestNotFound();
     }
 
-    return toPrivateRequest(request);
+    if (isAuthorizedPrivateViewer(user, request)) {
+      return toPrivateRequest(request);
+    }
+
+    if (request.status !== "pending" || request.assignedDonorId !== null) {
+      throw requestNotFound();
+    }
+
+    return toDonorPendingRequest(request);
   } catch (error) {
     rethrowOrWrap(error, "Unable to retrieve the donation request.");
   }
@@ -445,7 +477,12 @@ export const confirmDonationRequest = async (user, id) => {
 
   try {
     const request = await DonationRequest.findOneAndUpdate(
-      { _id: id, status: "pending" },
+      {
+        _id: id,
+        status: "pending",
+        requesterId: { $ne: user.id },
+        assignedDonorId: null,
+      },
       {
         $set: {
           status: "inprogress",
@@ -467,6 +504,14 @@ export const confirmDonationRequest = async (user, id) => {
 
     if (!current) {
       throw requestNotFound();
+    }
+
+    if (current.requesterId === user.id) {
+      throw new AppError({
+        message: "You cannot confirm your own donation request.",
+        statusCode: 403,
+        code: ERROR_CODES.FORBIDDEN,
+      });
     }
 
     throw conflict("This request is no longer available for confirmation.");

@@ -14,7 +14,7 @@ import { getBangladeshDateOnly } from "../../../src/modules/donation-requests/do
 const requestInput = {
   recipientName: "Recipient Name",
   recipientDistrict: "Dhaka",
-  recipientUpazila: "Dhanmondi",
+  recipientUpazila: "Dhamrai",
   hospitalName: "City Hospital",
   fullAddress: "12 Example Road, Dhaka",
   bloodGroup: "O+",
@@ -35,15 +35,37 @@ const runMiddleware = (middleware, input, property) => {
   return { error, locals: res.locals };
 };
 
-test("validates a donation request with date-only and 24-hour time values", () => {
+test("validates a donation request with date-only, 24-hour time, and canonical location values", () => {
   const result = runMiddleware(
     validateCreateDonationRequest,
-    requestInput,
+    {
+      ...requestInput,
+      recipientDistrict: "dhaka",
+      recipientUpazila: "dhamrai",
+    },
     "body",
   );
 
   assert.equal(result.error, undefined);
   assert.deepEqual(result.locals.donationRequestInput, requestInput);
+});
+
+test("rejects unknown, non-canonical, and mismatched location fields on creation", () => {
+  for (const invalidInput of [
+    { ...requestInput, recipientDistrict: "UnknownDistrict" },
+    { ...requestInput, recipientUpazila: "Dhanmondi" },
+    { ...requestInput, recipientDistrict: "Dhaka", recipientUpazila: "Savarx" },
+    { ...requestInput, recipientDistrict: "Gazipur", recipientUpazila: "Dhamrai" },
+    { ...requestInput, divisionCode: "BD30" },
+  ]) {
+    const result = runMiddleware(
+      validateCreateDonationRequest,
+      invalidInput,
+      "body",
+    );
+
+    assert.equal(result.error?.code, "VALIDATION_ERROR");
+  }
 });
 
 test("rejects malformed, unauthorized, and out-of-range creation fields", () => {
@@ -65,10 +87,30 @@ test("rejects malformed, unauthorized, and out-of-range creation fields", () => 
   }
 });
 
-test("allows only non-empty request content fields in updates", () => {
+test("allows only non-empty request content fields and paired canonical locations in updates", () => {
   const valid = runMiddleware(
     validateUpdateDonationRequest,
     { recipientName: "Updated Recipient" },
+    "body",
+  );
+  const validLocation = runMiddleware(
+    validateUpdateDonationRequest,
+    { recipientDistrict: "gazipur", recipientUpazila: "kaliganj" },
+    "body",
+  );
+  const onlyDistrict = runMiddleware(
+    validateUpdateDonationRequest,
+    { recipientDistrict: "Dhaka" },
+    "body",
+  );
+  const onlyUpazila = runMiddleware(
+    validateUpdateDonationRequest,
+    { recipientUpazila: "Dhamrai" },
+    "body",
+  );
+  const mismatchedLocation = runMiddleware(
+    validateUpdateDonationRequest,
+    { recipientDistrict: "Gazipur", recipientUpazila: "Dhamrai" },
     "body",
   );
   const empty = runMiddleware(validateUpdateDonationRequest, {}, "body");
@@ -79,6 +121,14 @@ test("allows only non-empty request content fields in updates", () => {
   );
 
   assert.equal(valid.error, undefined);
+  assert.equal(validLocation.error, undefined);
+  assert.deepEqual(validLocation.locals.donationRequestInput, {
+    recipientDistrict: "Gazipur",
+    recipientUpazila: "Kaliganj",
+  });
+  assert.equal(onlyDistrict.error?.code, "VALIDATION_ERROR");
+  assert.equal(onlyUpazila.error?.code, "VALIDATION_ERROR");
+  assert.equal(mismatchedLocation.error?.code, "VALIDATION_ERROR");
   assert.equal(empty.error?.code, "VALIDATION_ERROR");
   assert.equal(protectedField.error?.code, "VALIDATION_ERROR");
 });

@@ -2,6 +2,10 @@ import { z } from "zod";
 
 import { AppError } from "../../../shared/errors/app-error.js";
 import { ERROR_CODES } from "../../../shared/errors/error-codes.js";
+import {
+  getDivisionCodeForDistrict,
+  validateLocationHierarchy,
+} from "../../users/validations/location.validation.js";
 import { isTodayOrFutureDonationDate } from "../donation-request-date.js";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -88,6 +92,28 @@ const invalidInput = () =>
     code: ERROR_CODES.VALIDATION_ERROR,
   });
 
+const normalizeCanonicalLocation = (district, upazila) => {
+  const divisionCode = getDivisionCodeForDistrict(district);
+  if (!divisionCode) {
+    return null;
+  }
+
+  const location = validateLocationHierarchy({
+    divisionCode,
+    district,
+    upazila,
+  });
+
+  if (!location.success) {
+    return null;
+  }
+
+  return {
+    recipientDistrict: location.data.district,
+    recipientUpazila: location.data.upazila,
+  };
+};
+
 const validate = (schema, input, localName) => (req, res, next) => {
   const result = schema.safeParse(input(req));
 
@@ -99,17 +125,63 @@ const validate = (schema, input, localName) => (req, res, next) => {
   return next();
 };
 
-export const validateCreateDonationRequest = validate(
-  createRequestSchema,
-  (req) => req.body,
-  "donationRequestInput",
-);
+export const validateCreateDonationRequest = (req, res, next) => {
+  const result = createRequestSchema.safeParse(req.body);
 
-export const validateUpdateDonationRequest = validate(
-  updateRequestSchema,
-  (req) => req.body,
-  "donationRequestInput",
-);
+  if (!result.success) {
+    return next(invalidInput());
+  }
+
+  const location = normalizeCanonicalLocation(
+    result.data.recipientDistrict,
+    result.data.recipientUpazila,
+  );
+
+  if (!location) {
+    return next(invalidInput());
+  }
+
+  res.locals.donationRequestInput = {
+    ...result.data,
+    ...location,
+  };
+  return next();
+};
+
+export const validateUpdateDonationRequest = (req, res, next) => {
+  const result = updateRequestSchema.safeParse(req.body);
+
+  if (!result.success) {
+    return next(invalidInput());
+  }
+
+  const hasDistrict = result.data.recipientDistrict !== undefined;
+  const hasUpazila = result.data.recipientUpazila !== undefined;
+
+  if (hasDistrict !== hasUpazila) {
+    return next(invalidInput());
+  }
+
+  if (hasDistrict && hasUpazila) {
+    const location = normalizeCanonicalLocation(
+      result.data.recipientDistrict,
+      result.data.recipientUpazila,
+    );
+
+    if (!location) {
+      return next(invalidInput());
+    }
+
+    res.locals.donationRequestInput = {
+      ...result.data,
+      ...location,
+    };
+    return next();
+  }
+
+  res.locals.donationRequestInput = result.data;
+  return next();
+};
 
 export const validateDonationRequestListQuery = validate(
   listQuerySchema,

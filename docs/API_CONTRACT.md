@@ -626,15 +626,13 @@ Purpose:
 
 Authentication: Required
 
-Authorization:
+Authorization and response rules:
 
-- Donor request owner or the donor assigned to the request.
-- Volunteer.
-- Admin.
-
-Return private request details only to authorized users. Private details
-include requester name/email snapshots but never return `requesterId` or other
-internal ownership identifiers.
+- **Requester (`donor`):** Can retrieve their own donation request in any status with full private details (`requesterName`, `requesterEmail`, and `assignedDonor` when assigned). Never returns `requesterId`.
+- **Assigned Donor (`donor`):** Can retrieve their assigned donation request with full private details, including `requesterName`, `requesterEmail`, and the `assignedDonor` snapshot (`{ "id", "name", "email" }`). Never returns `requesterId`.
+- **Other Active Donor (`donor`):** Can retrieve an unassigned public `pending` request (`assignedDonorId: null`), receiving only coordination details (`id`, `assignedDonor: null`, `recipientName`, `recipientDistrict`, `recipientUpazila`, `hospitalName`, `fullAddress`, `bloodGroup`, `donationDate`, `donationTime`, `requestMessage`, `status`, `createdAt`, `updatedAt`). Requester personal contact details are not exposed to unrelated donors before donation confirmation; the response omits `requesterId`, `requesterName`, and `requesterEmail`.
+- **Other Donor on non-public requests:** Cannot retrieve unrelated `inprogress`, `done`, `canceled`, or already-assigned requests. These requests return `404 DONATION_REQUEST_NOT_FOUND`.
+- **Volunteer and Admin:** Retain permission to retrieve full private request details for any request status. Never returns `requesterId`.
 
 ### 7.6 Update Request
 

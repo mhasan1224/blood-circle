@@ -160,7 +160,9 @@ test("public listings query pending requests and serialize only approved fields"
 
   const result = await listPublicDonationRequests({ page: 1, limit: 10 });
 
-  assert.deepEqual(find.mock.calls[0].arguments, [{ status: "pending" }]);
+  assert.deepEqual(find.mock.calls[0].arguments, [
+    { status: "pending", assignedDonorId: null },
+  ]);
   assert.equal(
     query.selectedFields,
     "_id recipientDistrict recipientUpazila bloodGroup donationDate donationTime status createdAt",
@@ -180,7 +182,10 @@ test("public listings query pending requests and serialize only approved fields"
     ],
     pagination: { page: 1, limit: 10, totalItems: 1, totalPages: 1 },
   });
-  assert.equal(countDocuments.mock.calls[0].arguments[0].status, "pending");
+  assert.deepEqual(countDocuments.mock.calls[0].arguments[0], {
+    status: "pending",
+    assignedDonorId: null,
+  });
 });
 
 test("own and all-request lists scope records by the authorized user role", async (t) => {
@@ -215,7 +220,7 @@ test("own and all-request lists scope records by the authorized user role", asyn
   });
 });
 
-test("donors cannot retrieve another donor's private request", async (t) => {
+test("donors cannot retrieve unrelated non-public requests", async (t) => {
   const findOne = t.mock.method(
     DonationRequest,
     "findOne",
@@ -231,8 +236,90 @@ test("donors cannot retrieve another donor's private request", async (t) => {
     $or: [
       { requesterId: "donor-auth-id" },
       { assignedDonorId: "donor-auth-id" },
+      { status: "pending", assignedDonorId: null },
     ],
   });
+});
+
+test("eligible donors can retrieve a public pending request without unrelated requester identity", async (t) => {
+  const request = privateRequest({
+    requesterId: "request-owner",
+    requesterName: "Private Requester",
+    requesterEmail: "private-requester@example.com",
+    status: "pending",
+    assignedDonorId: null,
+  });
+  t.mock.method(DonationRequest, "findOne", () => queryReturning(request));
+
+  const result = await getDonationRequest(donor, REQUEST_ID);
+
+  assert.equal(result.id, REQUEST_ID);
+  assert.equal(result.status, "pending");
+  assert.equal(result.assignedDonor, null);
+  assert.equal(result.recipientName, request.recipientName);
+  assert.equal(result.hospitalName, request.hospitalName);
+  assert.equal(result.fullAddress, request.fullAddress);
+  assert.equal(result.requestMessage, request.requestMessage);
+  assert.equal(Object.hasOwn(result, "requesterId"), false);
+  assert.equal(Object.hasOwn(result, "requesterName"), false);
+  assert.equal(Object.hasOwn(result, "requesterEmail"), false);
+});
+
+test("requesters retain full private details for their own request", async (t) => {
+  const request = privateRequest({
+    requesterId: donor.id,
+    status: "pending",
+  });
+  t.mock.method(DonationRequest, "findOne", () => queryReturning(request));
+
+  const result = await getDonationRequest(donor, REQUEST_ID);
+
+  assert.equal(result.requesterName, request.requesterName);
+  assert.equal(result.requesterEmail, request.requesterEmail);
+  assert.equal(Object.hasOwn(result, "requesterId"), false);
+});
+
+test("defense-in-depth blocks unrelated donor reads when a non-pending or assigned record is returned", async (t) => {
+  t.mock.method(DonationRequest, "findOne", () =>
+    queryReturning(
+      privateRequest({
+        requesterId: "request-owner",
+        status: "inprogress",
+        assignedDonorId: "someone-else",
+      }),
+    ),
+  );
+
+  await assert.rejects(getDonationRequest(donor, REQUEST_ID), {
+    statusCode: 404,
+    code: "DONATION_REQUEST_NOT_FOUND",
+  });
+});
+
+test("volunteers and admins can retrieve full private details for any request", async (t) => {
+  const request = privateRequest({
+    requesterId: "request-owner",
+    status: "canceled",
+  });
+  const findOne = t.mock.method(
+    DonationRequest,
+    "findOne",
+    () => queryReturning(request),
+  );
+
+  for (const role of ["volunteer", "admin"]) {
+    const result = await getDonationRequest(
+      { id: `${role}-id`, role },
+      REQUEST_ID,
+    );
+
+    assert.equal(result.requesterName, request.requesterName);
+    assert.equal(result.requesterEmail, request.requesterEmail);
+    assert.equal(result.status, "canceled");
+  }
+
+  assert.deepEqual(findOne.mock.calls[0].arguments[0], { _id: REQUEST_ID });
+  assert.deepEqual(findOne.mock.calls[1].arguments[0], { _id: REQUEST_ID });
 });
 
 test("assigned donors can retrieve authorized private request details", async (t) => {
@@ -255,8 +342,11 @@ test("assigned donors can retrieve authorized private request details", async (t
     $or: [
       { requesterId: donor.id },
       { assignedDonorId: donor.id },
+      { status: "pending", assignedDonorId: null },
     ],
   });
+  assert.equal(result.requesterName, request.requesterName);
+  assert.equal(result.requesterEmail, request.requesterEmail);
   assert.deepEqual(result.assignedDonor, {
     id: donor.id,
     name: donor.name,
@@ -572,13 +662,19 @@ test("donors cannot delete another user's request or a non-pending request", asy
   });
 });
 
-test("donation confirmation atomically assigns the authenticated donor and rejects repeats", async (t) => {
+test("donation confirmation atomically assigns another eligible donor and prevents overwriting", async (t) => {
+  const eligibleDonor = {
+    id: "other-donor-auth-id",
+    name: "Donor Two",
+    email: "donor2@example.com",
+    role: "donor",
+  };
   const updatedQuery = queryReturning(
     privateRequest({
       status: "inprogress",
-      assignedDonorId: donor.id,
-      assignedDonorName: donor.name,
-      assignedDonorEmail: donor.email,
+      assignedDonorId: eligibleDonor.id,
+      assignedDonorName: eligibleDonor.name,
+      assignedDonorEmail: eligibleDonor.email,
     }),
   );
   const findOneAndUpdate = t.mock.method(
@@ -587,38 +683,109 @@ test("donation confirmation atomically assigns the authenticated donor and rejec
     () => updatedQuery,
   );
 
-  const result = await confirmDonationRequest(donor, REQUEST_ID);
+  const result = await confirmDonationRequest(eligibleDonor, REQUEST_ID);
 
   assert.deepEqual(findOneAndUpdate.mock.calls[0].arguments, [
-    { _id: REQUEST_ID, status: "pending" },
+    {
+      _id: REQUEST_ID,
+      status: "pending",
+      requesterId: { $ne: eligibleDonor.id },
+      assignedDonorId: null,
+    },
     {
       $set: {
         status: "inprogress",
-        assignedDonorId: donor.id,
-        assignedDonorName: donor.name,
-        assignedDonorEmail: donor.email,
+        assignedDonorId: eligibleDonor.id,
+        assignedDonorName: eligibleDonor.name,
+        assignedDonorEmail: eligibleDonor.email,
       },
     },
     { new: true, runValidators: true },
   ]);
   assert.equal(result.status, "inprogress");
   assert.deepEqual(result.assignedDonor, {
-    id: donor.id,
-    name: donor.name,
-    email: donor.email,
+    id: eligibleDonor.id,
+    name: eligibleDonor.name,
+    email: eligibleDonor.email,
   });
 
-  t.mock.method(DonationRequest, "findOneAndUpdate", () =>
-    queryReturning(null),
+  const secondUpdate = t.mock.method(
+    DonationRequest,
+    "findOneAndUpdate",
+    () => queryReturning(null),
   );
   t.mock.method(DonationRequest, "findById", () =>
-    queryReturning(privateRequest({ status: "inprogress" })),
+    queryReturning(
+      privateRequest({
+        status: "inprogress",
+        assignedDonorId: eligibleDonor.id,
+        assignedDonorName: eligibleDonor.name,
+        assignedDonorEmail: eligibleDonor.email,
+      }),
+    ),
   );
 
-  await assert.rejects(confirmDonationRequest(donor, REQUEST_ID), {
+  const thirdDonor = {
+    id: "third-donor-auth-id",
+    name: "Donor Three",
+    email: "donor3@example.com",
+    role: "donor",
+  };
+
+  await assert.rejects(confirmDonationRequest(thirdDonor, REQUEST_ID), {
     statusCode: 409,
     code: "CONFLICT",
   });
+  assert.deepEqual(secondUpdate.mock.calls[0].arguments[0], {
+    _id: REQUEST_ID,
+    status: "pending",
+    requesterId: { $ne: thirdDonor.id },
+    assignedDonorId: null,
+  });
+});
+
+test("donation confirmation rejects self-confirmation by the requester at the database and service layers", async (t) => {
+  const findOneAndUpdate = t.mock.method(
+    DonationRequest,
+    "findOneAndUpdate",
+    () => queryReturning(null),
+  );
+  t.mock.method(DonationRequest, "findById", () =>
+    queryReturning(privateRequest({ requesterId: donor.id, status: "pending" })),
+  );
+
+  await assert.rejects(confirmDonationRequest(donor, REQUEST_ID), {
+    statusCode: 403,
+    code: "FORBIDDEN",
+    message: "You cannot confirm your own donation request.",
+  });
+  assert.deepEqual(findOneAndUpdate.mock.calls[0].arguments[0], {
+    _id: REQUEST_ID,
+    status: "pending",
+    requesterId: { $ne: donor.id },
+    assignedDonorId: null,
+  });
+});
+
+test("donation confirmation rejects admin and volunteer roles", async (t) => {
+  const findOneAndUpdate = t.mock.method(
+    DonationRequest,
+    "findOneAndUpdate",
+    () => queryReturning(privateRequest({ status: "inprogress" })),
+  );
+
+  await assert.rejects(
+    confirmDonationRequest({ id: "admin-id", role: "admin" }, REQUEST_ID),
+    { statusCode: 403, code: "FORBIDDEN" },
+  );
+  await assert.rejects(
+    confirmDonationRequest(
+      { id: "volunteer-id", role: "volunteer" },
+      REQUEST_ID,
+    ),
+    { statusCode: 403, code: "FORBIDDEN" },
+  );
+  assert.equal(findOneAndUpdate.mock.calls.length, 0);
 });
 
 test("donation validation uses Bangladesh calendar dates and rejects the past", async () => {
@@ -626,7 +793,13 @@ test("donation validation uses Bangladesh calendar dates and rejects the past", 
     "../../../src/modules/donation-requests/validations/donation-request.validation.js"
   );
   const runValidation = (donationDate) => {
-    const req = { body: { ...requestContent, donationDate } };
+    const req = {
+      body: {
+        ...requestContent,
+        recipientUpazila: "Dhamrai",
+        donationDate,
+      },
+    };
     const res = { locals: {} };
     let error;
     validateCreateDonationRequest(req, res, (nextError) => {
