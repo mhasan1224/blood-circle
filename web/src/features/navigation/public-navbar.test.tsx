@@ -177,6 +177,12 @@ describe("public navbar", () => {
     expect(
       screen.getByRole("link", { name: "Funding" }).getAttribute("href"),
     ).toBe("/funding");
+    expect(
+      screen.getByRole("link", { name: "How it works" }).getAttribute("href"),
+    ).toBe("/#how-it-works");
+    expect(
+      screen.getByRole("link", { name: "Our approach" }).getAttribute("href"),
+    ).toBe("/#our-approach");
 
     await user.click(
       screen.getByRole("button", { name: "Open navigation menu" }),

@@ -320,18 +320,18 @@ export default function PublicNavbar() {
             >
               Funding
             </Link>
-            <a
+            <Link
               className="text-sm font-medium text-slate-600 transition hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:text-slate-300 dark:hover:text-white"
-              href="#how-it-works"
+              href="/#how-it-works"
             >
               How it works
-            </a>
-            <a
+            </Link>
+            <Link
               className="text-sm font-medium text-slate-600 transition hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:text-slate-300 dark:hover:text-white"
-              href="#our-approach"
+              href="/#our-approach"
             >
               Our approach
-            </a>
+            </Link>
           </nav>
 
           <div className="hidden items-center gap-2 sm:gap-3 md:flex">
@@ -481,20 +481,20 @@ export default function PublicNavbar() {
             >
               Funding
             </Link>
-            <a
+            <Link
               className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:text-slate-200 dark:hover:bg-slate-800"
-              href="#how-it-works"
+              href="/#how-it-works"
               onClick={closeMobileNavigation}
             >
               How it works
-            </a>
-            <a
+            </Link>
+            <Link
               className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:text-slate-200 dark:hover:bg-slate-800"
-              href="#our-approach"
+              href="/#our-approach"
               onClick={closeMobileNavigation}
             >
               Our approach
-            </a>
+            </Link>
 
             {isSessionPending ? (
               <p className="px-3 py-3 text-sm text-slate-500" role="status">

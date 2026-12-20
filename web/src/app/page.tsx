@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import FeaturedDonationRequests from "@/features/home/featured-donation-requests";
+import HomeContactSection from "@/features/home/home-contact-section";
 import PublicNavbar from "@/features/navigation/public-navbar";
 
 export const metadata: Metadata = {
-  title: "Blood Circle | Ready to help",
+  title: "Blood Circle | Connecting Donors. Saving Lives.",
   description:
-    "Create a Blood Circle profile and keep your donor details ready to share.",
+    "Connect with blood donors across Bangladesh, browse pending blood donation requests, and support voluntary donation.",
 };
 
 const STEPS = [
@@ -45,7 +47,7 @@ const PRINCIPLES = [
   {
     title: "A thoughtful first step",
     description:
-      "Start with the details you want to share. Location choices are currently entered as text.",
+      "Select canonical Bangladesh divisions, districts, and upazilas so donors and recipients connect accurately.",
   },
 ];
 
@@ -78,18 +80,24 @@ export default function Home() {
               Blood Circle helps you keep your donor details organized in one
               place, so you can choose to step forward when the moment comes.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
-                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#142B4A] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#E84D5B] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#d33e4c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#142B4A] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
                 href="/register"
               >
-                Create your profile
+                Join as Donor
+              </Link>
+              <Link
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#142B4A] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+                href="/search-donors"
+              >
+                Search Donors
               </Link>
               <Link
                 className="inline-flex min-h-12 items-center justify-center rounded-lg border border-slate-300 bg-white px-6 text-sm font-semibold text-[#142B4A] transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
                 href="/login"
               >
-                I already have an account
+                Sign in
               </Link>
             </div>
             <Link
@@ -184,6 +192,8 @@ export default function Home() {
         </div>
       </section>
 
+      <FeaturedDonationRequests />
+
       <section
         className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.8fr_1.2fr]"
         id="our-approach"
@@ -224,6 +234,8 @@ export default function Home() {
         </ul>
       </section>
 
+      <HomeContactSection />
+
       <section className="bg-[#142B4A] px-5 py-14 text-white sm:px-8 sm:py-16">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div className="max-w-2xl">
@@ -238,15 +250,125 @@ export default function Home() {
             className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-lg bg-white px-6 text-sm font-semibold text-[#142B4A] transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#142B4A]"
             href="/register"
           >
-            Create an account
+            Join as Donor
           </Link>
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 bg-white px-5 py-6 dark:border-slate-800 dark:bg-slate-950 sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+      <footer className="border-t border-slate-200 bg-white px-5 py-12 dark:border-slate-800 dark:bg-slate-950 sm:px-8">
+        <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <Link
+              className="inline-flex items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B]"
+              href="/"
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E84D5B] text-xs font-bold text-white"
+              >
+                BC
+              </span>
+              <span className="text-base font-semibold tracking-tight text-[#142B4A] dark:text-white">
+                Blood Circle
+              </span>
+            </Link>
+            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              Connecting Donors. Saving Lives.
+            </p>
+          </div>
+
+          <nav aria-label="Footer explore navigation">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#142B4A] dark:text-white">
+              Explore
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/donation-requests"
+                >
+                  Browse requests
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/search-donors"
+                >
+                  Search Donors
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/funding"
+                >
+                  Funding
+                </Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Footer guide navigation">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#142B4A] dark:text-white">
+              Guide
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/#how-it-works"
+                >
+                  How it works
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/#our-approach"
+                >
+                  Our approach
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/#contact"
+                >
+                  Contact
+                </Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Footer account navigation">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#142B4A] dark:text-white">
+              Account
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/register"
+                >
+                  Join as Donor
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="hover:text-[#142B4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:hover:text-white"
+                  href="/login"
+                >
+                  Sign in
+                </Link>
+              </li>
+            </ul>
+          </nav>
+        </div>
+
+        <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>Blood Circle — a community centered on care.</p>
-          <p>Keep your profile current and share only what you choose.</p>
+          <p>Blood Circle does not offer medical advice.</p>
         </div>
       </footer>
     </main>
