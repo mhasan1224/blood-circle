@@ -51,6 +51,15 @@ describe("funding API", () => {
       "fundings/checkout-session",
       { method: "POST", body: { amountMinor: 1250 } },
     );
+
+    await createFundingCheckout(1250, "/dashboard/funding");
+    expect(mocks.requestApiData).toHaveBeenCalledWith(
+      "fundings/checkout-session",
+      {
+        method: "POST",
+        body: { amountMinor: 1250, returnPath: "/dashboard/funding" },
+      },
+    );
   });
 
   it("loads the public verified funding total without authentication", async () => {

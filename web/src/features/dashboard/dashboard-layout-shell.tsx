@@ -17,9 +17,10 @@ type DashboardNavItem = {
 
 const overviewItem = { href: "/dashboard", label: "Overview" };
 const browseRequestsItem = {
-  href: "/donation-requests",
+  href: "/dashboard/browse-requests",
   label: "Browse requests",
 };
+const fundingItem = { href: "/dashboard/funding", label: "Funding" };
 const profileItem = { href: "/dashboard/profile", label: "Profile" };
 const allUsersItem = {
   href: "/dashboard/all-users",
@@ -36,7 +37,7 @@ const getNavItems = (role: UserRole): DashboardNavItem[] => {
         label: "Create a request",
       },
       browseRequestsItem,
-      { href: "/funding", label: "Funding" },
+      fundingItem,
       profileItem,
     ];
   }
@@ -45,7 +46,7 @@ const getNavItems = (role: UserRole): DashboardNavItem[] => {
     overviewItem,
     { href: "/dashboard/requests", label: "Manage requests" },
     browseRequestsItem,
-    { href: "/funding", label: "Funding" },
+    fundingItem,
   ];
 
   return role === "admin"
@@ -64,14 +65,6 @@ const isItemActive = (
 ) => {
   if (item.href === "/dashboard") {
     return pathname === item.href;
-  }
-
-  if (
-    (item.href === "/dashboard/my-donation-requests" ||
-      item.href === "/dashboard/requests") &&
-    pathname.startsWith("/dashboard/donation-requests/")
-  ) {
-    return true;
   }
 
   return pathname === item.href || pathname.startsWith(`${item.href}/`);

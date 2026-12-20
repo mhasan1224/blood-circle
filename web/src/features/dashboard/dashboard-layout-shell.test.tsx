@@ -85,8 +85,33 @@ describe("dashboard layout shell", () => {
     mocks.getOwnUserProfile.mockResolvedValue(getProfile("donor"));
   });
 
-  it("shows donor navigation and activates request details in the shared sidebar", async () => {
+  it("activates My requests only on its own route and not on request detail routes", async () => {
     mocks.pathname = "/dashboard/donation-requests/0123456789abcdef01234567";
+
+    const { unmount } = render(
+      <DashboardLayoutShell>
+        <p>Dashboard content</p>
+      </DashboardLayoutShell>,
+    );
+
+    const detailNavigation = await screen.findByRole("navigation", {
+      name: "Dashboard navigation",
+    });
+
+    expect(
+      within(detailNavigation)
+        .getByRole("link", { name: "My requests" })
+        .getAttribute("aria-current"),
+    ).toBeNull();
+    expect(
+      within(detailNavigation).getByRole("link", { name: "Create a request" }),
+    ).toBeTruthy();
+    expect(
+      within(detailNavigation).queryByRole("link", { name: "Manage requests" }),
+    ).toBeNull();
+
+    unmount();
+    mocks.pathname = "/dashboard/my-donation-requests";
 
     render(
       <DashboardLayoutShell>
@@ -94,21 +119,15 @@ describe("dashboard layout shell", () => {
       </DashboardLayoutShell>,
     );
 
-    const navigation = await screen.findByRole("navigation", {
+    const ownNavigation = await screen.findByRole("navigation", {
       name: "Dashboard navigation",
     });
 
     expect(
-      within(navigation).getByRole("link", { name: "My requests" }).getAttribute(
-        "aria-current",
-      ),
+      within(ownNavigation)
+        .getByRole("link", { name: "My requests" })
+        .getAttribute("aria-current"),
     ).toBe("page");
-    expect(
-      within(navigation).getByRole("link", { name: "Create a request" }),
-    ).toBeTruthy();
-    expect(
-      within(navigation).queryByRole("link", { name: "Manage requests" }),
-    ).toBeNull();
   });
 
   it.each(["volunteer", "admin"] as const)(
@@ -142,9 +161,62 @@ describe("dashboard layout shell", () => {
         within(navigation).getByRole("link", { name: "Funding" }).getAttribute(
           "href",
         ),
-      ).toBe("/funding");
+      ).toBe("/dashboard/funding");
+      expect(
+        within(navigation)
+          .getByRole("link", { name: "Browse requests" })
+          .getAttribute("href"),
+      ).toBe("/dashboard/browse-requests");
     },
   );
+
+  it("links donor sidebar Browse requests and Funding to dashboard routes and activates them", async () => {
+    mocks.pathname = "/dashboard/browse-requests";
+
+    const { unmount } = render(
+      <DashboardLayoutShell>
+        <p>Dashboard content</p>
+      </DashboardLayoutShell>,
+    );
+
+    const browseNav = await screen.findByRole("navigation", {
+      name: "Dashboard navigation",
+    });
+    const browseLink = within(browseNav).getByRole("link", {
+      name: "Browse requests",
+    });
+    const fundingLink = within(browseNav).getByRole("link", {
+      name: "Funding",
+    });
+
+    expect(browseLink.getAttribute("href")).toBe("/dashboard/browse-requests");
+    expect(browseLink.getAttribute("aria-current")).toBe("page");
+    expect(fundingLink.getAttribute("href")).toBe("/dashboard/funding");
+    expect(fundingLink.getAttribute("aria-current")).toBeNull();
+
+    unmount();
+    mocks.pathname = "/dashboard/funding";
+
+    render(
+      <DashboardLayoutShell>
+        <p>Dashboard content</p>
+      </DashboardLayoutShell>,
+    );
+
+    const fundingNav = await screen.findByRole("navigation", {
+      name: "Dashboard navigation",
+    });
+    expect(
+      within(fundingNav)
+        .getByRole("link", { name: "Funding" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      within(fundingNav)
+        .getByRole("link", { name: "Browse requests" })
+        .getAttribute("aria-current"),
+    ).toBeNull();
+  });
 
   it("shows All users only in the Admin sidebar", async () => {
     for (const role of ["donor", "volunteer", "admin"] as const) {

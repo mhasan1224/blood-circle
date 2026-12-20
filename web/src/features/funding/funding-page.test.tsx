@@ -168,7 +168,7 @@ describe("funding page", () => {
     await user.click(screen.getByRole("button", { name: "Continue to Stripe Checkout" }));
 
     await waitFor(() => {
-      expect(mocks.createFundingCheckout).toHaveBeenCalledWith(1250);
+      expect(mocks.createFundingCheckout).toHaveBeenCalledWith(1250, "/funding");
       expect(mocks.redirectToStripeCheckout).toHaveBeenCalledWith(
         "https://checkout.stripe.com/c/pay/cs_test_123",
       );
@@ -252,5 +252,39 @@ describe("funding page", () => {
     expect(await screen.findByText("$500.00")).toBeTruthy();
     expect(mocks.getOwnFundingHistory).not.toHaveBeenCalled();
     expect(mocks.createFundingCheckout).not.toHaveBeenCalled();
+  });
+
+  it("hides PublicNavbar and sends /dashboard/funding returnPath in dashboard mode", async () => {
+    const user = userEvent.setup();
+    mocks.createFundingCheckout.mockResolvedValue({
+      checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_dashboard",
+    });
+
+    render(<FundingPage returnPath="/dashboard/funding" showNavbar={false} />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Support Blood Circle" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("navigation", { name: "Public navigation" }),
+    ).toBeNull();
+
+    await user.type(
+      screen.getByLabelText("Contribution amount (USD)"),
+      "15.00",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Continue to Stripe Checkout" }),
+    );
+
+    await waitFor(() => {
+      expect(mocks.createFundingCheckout).toHaveBeenCalledWith(
+        1500,
+        "/dashboard/funding",
+      );
+      expect(mocks.redirectToStripeCheckout).toHaveBeenCalledWith(
+        "https://checkout.stripe.com/c/pay/cs_test_dashboard",
+      );
+    });
   });
 });

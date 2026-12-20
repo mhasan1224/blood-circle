@@ -155,10 +155,18 @@ const getHistoryPath = (page: number, limit: number) => {
   return `?${query.toString()}`;
 };
 
-export const createFundingCheckout = async (amountMinor: number) => {
+export type FundingReturnPath = "/funding" | "/dashboard/funding";
+
+export const createFundingCheckout = async (
+  amountMinor: number,
+  returnPath?: FundingReturnPath,
+) => {
   const data = await requestApiData("fundings/checkout-session", {
     method: "POST",
-    body: { amountMinor },
+    body: {
+      amountMinor,
+      ...(returnPath ? { returnPath } : {}),
+    },
   });
 
   return { checkoutUrl: parseCheckoutUrl(data) };

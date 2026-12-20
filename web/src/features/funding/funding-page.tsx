@@ -16,6 +16,7 @@ import {
   getPublicFundingSummary,
   type FundingContribution,
   type FundingHistory,
+  type FundingReturnPath,
   type FundingSummary,
   type FundingStatus,
 } from "./funding-api";
@@ -194,7 +195,13 @@ function ContributionHistory({
   );
 }
 
-export default function FundingPage() {
+export default function FundingPage({
+  showNavbar = true,
+  returnPath = "/funding",
+}: {
+  showNavbar?: boolean;
+  returnPath?: FundingReturnPath;
+} = {}) {
   const { data: session, isPending: isSessionPending } =
     authClient.useSession();
   const sessionUserId = session?.user?.id;
@@ -393,7 +400,10 @@ export default function FundingPage() {
     setIsSubmitting(true);
 
     try {
-      const { checkoutUrl } = await createFundingCheckout(amountMinor);
+      const { checkoutUrl } = await createFundingCheckout(
+        amountMinor,
+        returnPath,
+      );
       redirectToStripeCheckout(checkoutUrl);
     } catch (error) {
       const message = getErrorMessage(error);
@@ -413,7 +423,7 @@ export default function FundingPage() {
   return (
     <>
       <Toaster position="top-right" richColors theme="system" />
-      <PublicNavbar />
+      {showNavbar ? <PublicNavbar /> : null}
       <main className="min-h-screen bg-[#F4F7FA] px-4 py-10 text-slate-950 dark:bg-slate-950 dark:text-slate-50 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-5xl">
           <header className="max-w-3xl">
