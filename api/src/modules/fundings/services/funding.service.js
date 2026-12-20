@@ -10,11 +10,7 @@ const internalError = (message, cause) =>
   paymentError(message, 500, ERROR_CODES.INTERNAL_SERVER_ERROR, cause);
 
 const notFound = () =>
-  paymentError(
-    "Funding record was not found.",
-    404,
-    ERROR_CODES.NOT_FOUND,
-  );
+  paymentError("Funding record was not found.", 404, ERROR_CODES.NOT_FOUND);
 
 const invalidWebhook = () =>
   paymentError(
@@ -71,10 +67,18 @@ const isValidCheckoutUrl = (value) => {
   }
 };
 
+const ALLOWED_RETURN_PATHS = new Set(["/funding", "/dashboard/funding"]);
+
+const resolveReturnPath = (value) =>
+  typeof value === "string" && ALLOWED_RETURN_PATHS.has(value)
+    ? value
+    : "/funding";
+
 export const createCheckoutSession = async (
   user,
   amountMinor,
   stripe,
+  returnPath,
 ) => {
   if (
     !user?.id ||
@@ -89,6 +93,7 @@ export const createCheckoutSession = async (
     );
   }
 
+  const checkoutReturnPath = resolveReturnPath(returnPath);
   const payment = await runDatabaseOperation(
     "Unable to create the funding record.",
     () =>
@@ -125,8 +130,8 @@ export const createCheckoutSession = async (
         payment_intent_data: {
           metadata: { paymentId },
         },
-        success_url: `${clientUrl}/funding?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${clientUrl}/funding?checkout=cancelled`,
+        success_url: `${clientUrl}${checkoutReturnPath}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${clientUrl}${checkoutReturnPath}?checkout=cancelled`,
       },
       { idempotencyKey: `blood-circle-funding-${paymentId}` },
     );
@@ -217,10 +222,7 @@ const listFundingContributions = async (filter, { page, limit }) => {
 };
 
 export const listOwnFundingContributions = (user, pagination) =>
-  listFundingContributions(
-    getSuccessfulFundingFilter(user.id),
-    pagination,
-  );
+  listFundingContributions(getSuccessfulFundingFilter(user.id), pagination);
 
 export const listAllFundingContributions = (pagination) =>
   listFundingContributions(getSuccessfulFundingFilter(), pagination);
@@ -310,11 +312,7 @@ const getPayment = async (paymentId) =>
     Payment.findById(paymentId).lean(),
   );
 
-const updatePaymentFromEvent = async ({
-  filter,
-  update,
-  message,
-}) =>
+const updatePaymentFromEvent = async ({ filter, update, message }) =>
   runDatabaseOperation(message, () =>
     Payment.findOneAndUpdate(filter, update, {
       new: true,
@@ -336,10 +334,7 @@ const processCompletedSession = async (event, session) => {
     return;
   }
 
-  const paymentId = getPaymentId(
-    session.metadata,
-    session.client_reference_id,
-  );
+  const paymentId = getPaymentId(session.metadata, session.client_reference_id);
   if (!paymentId) {
     return;
   }
@@ -350,8 +345,7 @@ const processCompletedSession = async (event, session) => {
     payment.provider !== "stripe" ||
     payment.currency !== "USD" ||
     payment.amountMinor !== session.amount_total ||
-    (payment.providerSessionId &&
-      payment.providerSessionId !== session.id)
+    (payment.providerSessionId && payment.providerSessionId !== session.id)
   ) {
     return;
   }
@@ -376,10 +370,7 @@ const processCompletedSession = async (event, session) => {
       amountMinor: session.amount_total,
       status: { $in: ["pending", "failed"] },
       eventIds: { $ne: event.id },
-      $or: [
-        { providerSessionId: session.id },
-        { providerSessionId: null },
-      ],
+      $or: [{ providerSessionId: session.id }, { providerSessionId: null }],
     },
     update: {
       $set: {
@@ -404,10 +395,7 @@ const processExpiredSession = async (event, session) => {
     return;
   }
 
-  const paymentId = getPaymentId(
-    session.metadata,
-    session.client_reference_id,
-  );
+  const paymentId = getPaymentId(session.metadata, session.client_reference_id);
   if (!paymentId) {
     return;
   }
@@ -416,8 +404,7 @@ const processExpiredSession = async (event, session) => {
   if (
     !payment ||
     payment.provider !== "stripe" ||
-    (payment.providerSessionId &&
-      payment.providerSessionId !== session.id)
+    (payment.providerSessionId && payment.providerSessionId !== session.id)
   ) {
     return;
   }
@@ -428,10 +415,7 @@ const processExpiredSession = async (event, session) => {
       provider: "stripe",
       status: "pending",
       eventIds: { $ne: event.id },
-      $or: [
-        { providerSessionId: session.id },
-        { providerSessionId: null },
-      ],
+      $or: [{ providerSessionId: session.id }, { providerSessionId: null }],
     },
     update: {
       $set: {

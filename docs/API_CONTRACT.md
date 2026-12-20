@@ -889,13 +889,17 @@ Example request:
 
 ```json
 {
-  "amountMinor": 50000
+  "amountMinor": 50000,
+  "returnPath": "/dashboard/funding"
 }
 ```
 
 Request rules:
 
 - `amountMinor` must be an integer representing USD cents.
+- `returnPath` is optional and defaults to `/funding`. The only accepted values are `/funding` and `/dashboard/funding`.
+- The validated `returnPath` is used for both the Stripe success URL (with `session_id={CHECKOUT_SESSION_ID}`) and cancel URL (with `checkout=cancelled`).
+- Other `returnPath` values are rejected by request validation. The service also validates the path as defense in depth and falls back to `/funding` for any invalid value.
 - The default accepted range is 50 to 99,999,999 cents. The backend may
   configure a narrower range with `STRIPE_MIN_AMOUNT_MINOR` and
   `STRIPE_MAX_AMOUNT_MINOR`.

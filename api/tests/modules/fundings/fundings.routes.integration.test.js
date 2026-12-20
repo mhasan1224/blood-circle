@@ -130,6 +130,9 @@ test("HTTP integration: Checkout rejects invalid amounts and client currency", a
     { amountMinor: 49 },
     { amountMinor: 2500, currency: "USD" },
     { amountMinor: 2500, userId: "another-user" },
+    { amountMinor: 2500, returnPath: "https://evil.example/steal" },
+    { amountMinor: 2500, returnPath: "//evil.example/funding" },
+    { amountMinor: 2500, returnPath: "/dashboard/all-users" },
   ];
 
   for (const body of requests) {
@@ -158,10 +161,14 @@ test("HTTP integration: authenticated Checkout ignores contributor identity supp
     queryReturning(paymentDoc),
   );
   const stripe = getStripeClient();
-  t.mock.method(stripe.checkout.sessions, "create", async () => ({
-    id: "cs_test_checkout_route",
-    url: "https://checkout.stripe.com/c/pay/cs_test_checkout_route",
-  }));
+  const stripeCreate = t.mock.method(
+    stripe.checkout.sessions,
+    "create",
+    async () => ({
+      id: "cs_test_checkout_route",
+      url: "https://checkout.stripe.com/c/pay/cs_test_checkout_route",
+    }),
+  );
   const token = await createToken("authenticated-user");
 
   const response = await request(createTestApp())
@@ -175,6 +182,62 @@ test("HTTP integration: authenticated Checkout ignores contributor identity supp
       "https://checkout.stripe.com/c/pay/cs_test_checkout_route",
   });
   assert.equal(create.mock.calls[0].arguments[0].userId, "authenticated-user");
+  const [parameters] = stripeCreate.mock.calls[0].arguments;
+  assert.equal(
+    parameters.success_url,
+    "http://localhost:3000/funding?session_id={CHECKOUT_SESSION_ID}",
+  );
+  assert.equal(
+    parameters.cancel_url,
+    "http://localhost:3000/funding?checkout=cancelled",
+  );
+});
+
+test("HTTP integration: Checkout forwards allowlisted public and dashboard returnPath values to Stripe", async (t) => {
+  t.mock.method(UserProfile, "findOne", () =>
+    queryReturning(profileFixture("donor")),
+  );
+  const paymentDoc = {
+    _id: "0123456789abcdef01234569",
+    toString() {
+      return this._id;
+    },
+  };
+  t.mock.method(Payment, "create", async () => paymentDoc);
+  t.mock.method(Payment, "findOneAndUpdate", () =>
+    queryReturning(paymentDoc),
+  );
+  const stripe = getStripeClient();
+  const stripeCreate = t.mock.method(
+    stripe.checkout.sessions,
+    "create",
+    async () => ({
+      id: "cs_test_dashboard_route",
+      url: "https://checkout.stripe.com/c/pay/cs_test_dashboard_route",
+    }),
+  );
+  const token = await createToken("authenticated-user");
+
+  for (const [index, returnPath] of [
+    "/funding",
+    "/dashboard/funding",
+  ].entries()) {
+    const response = await request(createTestApp())
+      .post("/api/fundings/checkout-session")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ amountMinor: 2500, returnPath });
+
+    assert.equal(response.status, 201);
+    const [parameters] = stripeCreate.mock.calls[index].arguments;
+    assert.equal(
+      parameters.success_url,
+      `http://localhost:3000${returnPath}?session_id={CHECKOUT_SESSION_ID}`,
+    );
+    assert.equal(
+      parameters.cancel_url,
+      `http://localhost:3000${returnPath}?checkout=cancelled`,
+    );
+  }
 });
 
 test("HTTP integration: contributor history requires authentication", async () => {

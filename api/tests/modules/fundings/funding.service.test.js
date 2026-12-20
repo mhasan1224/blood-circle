@@ -82,7 +82,7 @@ const processEvent = (stripe, event) =>
     webhookSecret: "whsec_test",
   });
 
-test("creates pending USD Checkout with server-owned identity and Stripe idempotency", async (t) => {
+test("creates pending USD Checkout with server-owned identity, Stripe idempotency, and default /funding return URLs", async (t) => {
   const paymentDoc = {
     _id: "0123456789abcdef01234567",
     toString() {
@@ -124,10 +124,81 @@ test("creates pending USD Checkout with server-owned identity and Stripe idempot
   assert.equal(parameters.client_reference_id, paymentDoc._id);
   assert.deepEqual(parameters.metadata, { paymentId: paymentDoc._id });
   assert.equal(options.idempotencyKey, `blood-circle-funding-${paymentDoc._id}`);
+  assert.equal(
+    parameters.success_url,
+    "http://localhost:3000/funding?session_id={CHECKOUT_SESSION_ID}",
+  );
+  assert.equal(
+    parameters.cancel_url,
+    "http://localhost:3000/funding?checkout=cancelled",
+  );
   assert.deepEqual(update.mock.calls[0].arguments[0], {
     _id: paymentDoc._id,
     status: "pending",
     providerSessionId: null,
+  });
+});
+
+test("uses allowlisted public and dashboard return paths and falls back to /funding for invalid values", async (t) => {
+  const paymentDoc = {
+    _id: "0123456789abcdef01234568",
+    toString() {
+      return this._id;
+    },
+  };
+  t.mock.method(Payment, "create", async () => paymentDoc);
+  t.mock.method(Payment, "findOneAndUpdate", () => queryReturning(paymentDoc));
+  const sessionCreate = async () => ({
+    id: "cs_test_return_paths",
+    url: "https://checkout.stripe.com/c/pay/cs_test_return_paths",
+  });
+  const sessionCreateSpy = t.mock.method(
+    { create: sessionCreate },
+    "create",
+    sessionCreate,
+  );
+
+  const createWithReturnPath = (returnPath) =>
+    createCheckoutSession(
+      { id: "authenticated-user" },
+      2500,
+      { checkout: { sessions: { create: sessionCreateSpy } } },
+      returnPath,
+    );
+
+  await createWithReturnPath("/funding");
+  await createWithReturnPath("/dashboard/funding");
+
+  const invalidPaths = [
+    "https://evil.example/steal",
+    "//evil.example/funding",
+    "/dashboard/all-users",
+    "",
+    null,
+    undefined,
+  ];
+
+  for (const invalidPath of invalidPaths) {
+    await createWithReturnPath(invalidPath);
+  }
+
+  const expectedPaths = [
+    "/funding",
+    "/dashboard/funding",
+    ...invalidPaths.map(() => "/funding"),
+  ];
+
+  expectedPaths.forEach((path, index) => {
+    const [parameters] = sessionCreateSpy.mock.calls[index].arguments;
+
+    assert.equal(
+      parameters.success_url,
+      `http://localhost:3000${path}?session_id={CHECKOUT_SESSION_ID}`,
+    );
+    assert.equal(
+      parameters.cancel_url,
+      `http://localhost:3000${path}?checkout=cancelled`,
+    );
   });
 });
 

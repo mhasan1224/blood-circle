@@ -11,6 +11,8 @@ const invalidInput = () =>
     code: ERROR_CODES.VALIDATION_ERROR,
   });
 
+const ALLOWED_RETURN_PATHS = ["/funding", "/dashboard/funding"];
+
 const amountSchema = z
   .strictObject({
     amountMinor: z
@@ -19,6 +21,7 @@ const amountSchema = z
       .safe()
       .min(env.STRIPE_MIN_AMOUNT_MINOR)
       .max(env.STRIPE_MAX_AMOUNT_MINOR),
+    returnPath: z.enum(ALLOWED_RETURN_PATHS).optional(),
   });
 
 const paginationSchema = z
@@ -40,6 +43,7 @@ export const validateCheckoutInput = (req, res, next) => {
   }
 
   res.locals.amountMinor = result.data.amountMinor;
+  res.locals.returnPath = result.data.returnPath ?? "/funding";
   return next();
 };
 

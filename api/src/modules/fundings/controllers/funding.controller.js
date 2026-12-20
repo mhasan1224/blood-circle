@@ -23,6 +23,7 @@ export const createFundingCheckout = async (req, res) => {
     req.user,
     res.locals.amountMinor,
     getStripeClient(),
+    res.locals.returnPath,
   );
 
   return res.status(201).json({
