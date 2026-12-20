@@ -5,7 +5,7 @@
 **Project Type:** Blood Donation Application  
 **Target Market:** Bangladesh  
 **Status:** In Development  
-**Last Updated:** 19 December 2026
+**Last Updated:** 20 December 2026
 
 ---
 
@@ -695,33 +695,43 @@ Provide:
 
 The application must support:
 
-- [ ] User registration.
-- [ ] User login.
-- [ ] Authentication persistence.
-- [ ] JWT-protected API endpoints.
-- [ ] Role-based authorization.
-- [ ] User profile management.
+- [x] User registration (credentials, validation, and profile synchronization).
+- [x] User login.
+- [x] Authentication persistence.
+- [x] JWT-protected API endpoints.
+- [x] Role-based authorization.
+- [x] User profile management for implemented name, blood-group, and location fields.
 - [ ] Avatar uploads.
-- [ ] Donor search.
-- [ ] Public pending request listing.
-- [ ] Private donation request details.
-- [ ] Donation request creation.
-- [ ] Donation request editing.
-- [ ] Donation request deletion.
-- [ ] Donation request status management.
-- [ ] Donor confirmation workflow.
-- [ ] Donor dashboard.
-- [ ] Volunteer dashboard.
-- [ ] Admin dashboard.
-- [ ] User management.
-- [ ] Funding history.
-- [ ] Stripe Test Mode integration.
-- [ ] Stripe webhook verification.
+- [x] Donor search.
+- [x] Public pending request listing.
+- [x] Private donation request details.
+- [x] Donation request creation.
+- [x] Donation request editing.
+- [x] Donation request deletion.
+- [x] Donation request status management.
+- [x] Donor confirmation workflow.
+- [x] Donor dashboard.
+- [x] Volunteer dashboard.
+- [x] Admin dashboard.
+- [x] User management.
+- [x] Funding history.
+- [x] Stripe Test Mode integration.
+- [x] Stripe webhook verification.
 - [ ] Gemini chatbot.
 - [ ] Responsive public website.
 - [ ] Responsive dashboards.
-- [ ] USD-only contribution processing.
-- [ ] Backend-enforced USD currency and integer-cent validation.
+- [x] USD-only contribution processing.
+- [x] Backend-enforced USD currency and integer-cent validation.
+
+Checked features have implementation and relevant automated test coverage.
+The Stripe checkboxes describe the test-mode implementation and mock-backed
+tests only; they do not mean provider end-to-end delivery or production
+readiness has been verified.
+
+Pending implementation includes ImgBB avatar uploads and the Gemini chatbot.
+Unverified items include Stripe CLI test-mode webhook delivery and live or
+production payment processing. Other unchecked requirements are not asserted
+as complete.
 
 ---
 
@@ -795,88 +805,85 @@ Blood Circle is considered assignment-ready when:
 
 ### Authentication
 
-- Users can register and log in.
-- Application profiles are created correctly.
-- JWT-protected APIs work.
-- Blocked users are denied protected access.
+- [x] Users can register and log in.
+- [x] Application profiles are created correctly.
+- [x] JWT-protected APIs work.
+- [x] Blocked users are denied protected access.
 
 ### User Management
 
-- Users can manage permitted profile fields.
-- Email remains immutable through ordinary profile editing.
-- Admin user-management operations work correctly.
-- Volunteers cannot perform admin-only operations.
+- [x] Users can manage implemented name, blood-group, and location fields.
+- [x] Email remains immutable through ordinary profile editing.
+- [x] Admin user-management operations work correctly.
+- [x] Volunteers cannot perform admin-only operations.
 
 ### Donor Discovery
 
-- Search requires submitted search criteria.
-- Search filters work correctly.
-- Blocked users are excluded.
-- Sensitive profile information is not exposed.
+- [x] Search requires submitted search criteria.
+- [x] Search filters work correctly.
+- [x] Blocked users are excluded.
+- [x] Sensitive profile information is not exposed.
 
 ### Donation Requests
 
-- Authenticated users can create requests.
-- Requester information is derived from the authenticated user.
-- Request ownership is enforced.
-- Public and private data boundaries are correct.
-- Request status transitions follow business rules.
-- Donor confirmation workflow works correctly.
+- [x] Authenticated users can create requests.
+- [x] Requester information is derived from the authenticated user.
+- [x] Request ownership is enforced.
+- [x] Public and private data boundaries are correct.
+- [x] Request status transitions follow business rules.
+- [x] Donor confirmation workflow works correctly.
 
 ### Dashboards
 
-- Donor dashboard displays relevant personal data.
-- Volunteer dashboard displays permitted statistics and requests.
-- Admin dashboard displays platform statistics and management functions.
+- [x] Donor dashboard displays relevant personal data.
+- [x] Volunteer dashboard displays permitted statistics and requests.
+- [x] Admin dashboard displays platform statistics and management functions.
 
 ### Funding
 
-- Stripe Test Mode works.
-- Payment records are created correctly.
-- Webhook signatures are verified.
-- Duplicate events do not create duplicate successful payments.
-- Unverified payments are never counted as successful funding.
+- [ ] Stripe Test Mode works end to end.
+- [x] Test-mode Checkout and webhook implementation is covered by automated tests.
+- [x] Payment records are created correctly.
+- [x] Webhook signature verification is implemented and covered by tests.
+- [x] Duplicate events do not create duplicate successful payments.
+- [x] Unverified payments are never counted as successful funding.
+- [ ] Stripe test-mode webhook delivery has been verified end to end using the Stripe CLI.
+- [ ] Live payments and production webhook processing have been tested.
 
 ### AI Chatbot
 
-- General blood donation questions receive useful responses.
-- Medical limitations are clearly communicated.
-- API secrets remain private.
+- [ ] General blood donation questions receive useful responses.
+- [ ] Medical limitations are clearly communicated.
+- [ ] API secrets remain private.
 
 ### Quality
 
-- Required automated tests pass.
-- Application builds successfully.
-- No critical security issue remains.
-- Deployment configuration is documented.
-- No required assignment feature is missing.
+- [x] Required automated API and frontend tests pass.
+- [x] Application builds successfully.
+- [ ] No critical security issue remains.
+- [ ] Deployment configuration is documented.
+- [ ] No required assignment feature is missing.
 
 ---
 
-## 21. Implementation Priority
+## 21. Development Coordination and Remaining Priorities
 
-Recommended implementation sequence:
+Frontend and backend development proceed in parallel within each feature,
+using the agreed API contract to keep their work aligned. One Copilot Agent
+coordinates features sequentially: align the contract, keep both
+implementations consistent, then integrate and verify them. Do not split work
+across multiple agents or require a backend-only phase before frontend work
+begins.
 
-1. Backend foundation.
-2. Authentication and registration.
-3. User profile management.
-4. User management and RBAC.
-5. Donation request management.
-6. Donor search.
-7. Dashboard statistics.
-8. Image uploads.
-9. Funding and Stripe integration.
-10. Gemini chatbot.
-11. Backend integration testing.
-12. Frontend foundation.
-13. Public website.
-14. Authentication UI.
-15. Donor dashboard.
-16. Volunteer dashboard.
-17. Admin dashboard.
-18. Funding UI.
-19. AI chatbot UI.
-20. End-to-end testing and deployment.
+The core authentication/profile, user management, donor search, donation
+request, dashboard analytics, and test-mode funding features are implemented.
+Remaining priorities are:
+
+1. Implement avatar upload through the backend and ImgBB.
+2. Implement the Gemini chatbot and its safety requirements.
+3. Verify test-mode Stripe webhook delivery end to end with the Stripe CLI.
+4. Complete cross-feature end-to-end and deployment verification. Live payments
+   remain disabled and unverified pending the production checks in Section 12.3.
 
 ---
 

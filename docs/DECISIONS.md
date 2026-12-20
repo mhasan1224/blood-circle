@@ -434,7 +434,9 @@ Currency rules:
 - Store monetary amounts as integer minor units.
 - For USD, one dollar equals 100 cents.
 - Never use floating-point arithmetic for financial calculations.
-- Validate minimum and maximum contribution amounts on the backend.
+- Validate minimum and maximum contribution amounts on the backend. The
+  Stripe USD provider bounds are 50 to 99,999,999 cents ($0.50 to
+  $999,999.99); application configuration may narrow this range.
 
 Production payment activation remains subject to the verification requirements in D-017.
 
@@ -446,8 +448,11 @@ Payment secrets must remain exclusively on the backend.
 
 Expected environment variables include:
 
+- `PAYMENT_ENABLED`
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_MIN_AMOUNT_MINOR`
+- `STRIPE_MAX_AMOUNT_MINOR`
 
 The publishable key may be exposed to the frontend only when required by the selected Stripe integration.
 
@@ -458,6 +463,16 @@ Never expose secret keys in:
 - Git commits.
 - Logs.
 - Public documentation.
+
+Checkout and webhook processing are restricted to Stripe test mode. The local
+Stripe CLI can forward the required events with:
+
+```powershell
+stripe listen --events checkout.session.completed,checkout.session.expired,payment_intent.payment_failed --forward-to localhost:5000/api/fundings/webhook/stripe
+```
+
+Use Stripe's official test cards for local testing; never put the displayed
+webhook signing secret in source control or chat.
 
 ---
 
@@ -533,9 +548,14 @@ The application initially targets Bangladesh.
 
 Use Bangladesh district and upazila data.
 
-Reference dataset:
+Canonical shared dataset:
 
-https://github.com/nuhil/bangladesh-geocode
+`shared/data/bangladesh-locations.json`
+
+Its source provenance, verification, licensing, and update procedure are
+documented in `shared/data/README.md`. Frontend and backend consumers must use
+this same file; district/upazila names remain the persisted profile fields,
+with division used only as selection and validation context.
 
 Do not independently hardcode inconsistent district and upazila lists in multiple frontend components.
 
@@ -699,6 +719,34 @@ When a decision changes:
 6. Commit the documentation change.
 
 Never silently preserve superseded decisions in active project instructions.
+
+### D-034: Donation Request Permissions and Donor Assignment
+
+**Status:** Accepted
+
+Apply the detailed Feature 04 authorization rules:
+
+- Public registration and request creation do not grant elevated roles;
+  only donors may create donation requests.
+- A donor can edit or delete only their own pending request.
+- A request creator may cancel their own in-progress request.
+- A donor confirming a pending request is atomically recorded as its assigned
+  donor using the authenticated profile's ID, name, and email.
+- Only the assigned donor may mark an in-progress request done; the assigned
+  donor may also cancel it.
+- Volunteers may update any in-progress request to done or canceled, but may
+  not confirm, create, edit, or delete requests.
+- Admins may transition pending requests to in-progress and in-progress
+  requests to done or canceled, and may delete requests in any status. Admins
+  may not create requests or edit request content.
+- Terminal statuses cannot be reopened. Donation dates must be valid
+  `YYYY-MM-DD` calendar dates that are today or later in `Asia/Dhaka`.
+- Public responses retain the exact approved field allowlist and never expose
+  requester or assigned-donor identity. Assigned-donor identity is private.
+
+This decision resolves the Feature 04 implementation rules against the
+detailed assignment restrictions and is reflected in `API_CONTRACT.md`,
+`DATABASE_DESIGN.md`, and `AUTH_AND_RBAC.md`.
 
 ---
 

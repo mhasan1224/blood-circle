@@ -129,7 +129,9 @@ Blood group, district, and upazila may initially be `null` only if the registrat
 - Name must be trimmed.
 - Role must be restricted to supported values.
 - Status must be restricted to supported values.
-- Avatar must contain a valid approved image URL.
+- A non-null avatar must be a valid HTTPS URL hosted on exactly `i.ibb.co`;
+  credentials and non-default ports are rejected. Registration, profile
+  synchronization, and Mongoose validation enforce this policy.
 - Profile updates must not allow ordinary users to modify role or status.
 - Email must not be editable through the ordinary profile endpoint.
 
@@ -147,6 +149,11 @@ Required initial indexes:
 
 The compound donor-search index should be evaluated against actual query patterns. If optional filters are frequently omitted, additional indexes may be justified after examining query performance.
 
+The Mongoose user-profile schema declares the `role` and `status` indexes for
+Admin user-list filtering and the compound donor-search index. The application
+must keep these index definitions aligned with the deployed `userProfiles`
+collection.
+
 ---
 
 ## 4. Collection: `donationRequests`
@@ -157,28 +164,37 @@ Stores blood donation requests created by application users.
 
 ### 4.2 Proposed Schema
 
-| Field               | Type     | Required | Description                       |
-| ------------------- | -------- | -------- | --------------------------------- |
-| `_id`               | ObjectId | Yes      | Request identifier                |
-| `requesterId`       | String   | Yes      | Better Auth user ID of requester  |
-| `requesterName`     | String   | Yes      | Requester's display name snapshot |
-| `requesterEmail`    | String   | Yes      | Requester's email snapshot        |
-| `recipientName`     | String   | Yes      | Recipient name                    |
-| `recipientDistrict` | String   | Yes      | Recipient district                |
-| `recipientUpazila`  | String   | Yes      | Recipient upazila                 |
-| `hospitalName`      | String   | Yes      | Hospital name                     |
-| `fullAddress`       | String   | Yes      | Full donation location            |
-| `bloodGroup`        | String   | Yes      | Required blood group              |
-| `donationDate`      | Date     | Yes      | Scheduled donation date           |
-| `donationTime`      | String   | Yes      | Scheduled donation time           |
-| `requestMessage`    | String   | Yes      | Additional request information    |
-| `status`            | String   | Yes      | Request lifecycle status          |
-| `createdAt`         | Date     | Yes      | Creation timestamp                |
-| `updatedAt`         | Date     | Yes      | Last update timestamp             |
+| Field               | Type     | Required | Description                                      |
+| ------------------- | -------- | -------- | ------------------------------------------------ |
+| `_id`               | ObjectId | Yes      | Request identifier                               |
+| `requesterId`       | String   | Yes      | Better Auth user ID of requester                 |
+| `requesterName`     | String   | Yes      | Requester's display name snapshot, max 100 chars |
+| `requesterEmail`    | String   | Yes      | Requester's email snapshot, max 254 chars        |
+| `assignedDonorId`   | String   | No       | Better Auth user ID of the authenticated confirming donor |
+| `assignedDonorName` | String   | No       | Assigned donor's display name snapshot, max 100 chars |
+| `assignedDonorEmail`| String   | No       | Assigned donor's email snapshot, max 254 chars |
+| `recipientName`     | String   | Yes      | Recipient name, 2–100 characters                 |
+| `recipientDistrict` | String   | Yes      | District, 1–100 characters                       |
+| `recipientUpazila`  | String   | Yes      | Upazila, 1–100 characters                       |
+| `hospitalName`      | String   | Yes      | Hospital name, 2–160 characters                  |
+| `fullAddress`       | String   | Yes      | Full donation location, 5–300 characters         |
+| `bloodGroup`        | String   | Yes      | One of the eight supported blood groups          |
+| `donationDate`      | Date     | Yes      | Scheduled date; stored at UTC midnight           |
+| `donationTime`      | String   | Yes      | Scheduled time in 24-hour `HH:mm` format         |
+| `requestMessage`    | String   | Yes      | Additional information, 10–1000 characters       |
+| `status`            | String   | Yes      | Request lifecycle status                         |
+| `createdAt`         | Date     | Yes      | Creation timestamp                               |
+| `updatedAt`         | Date     | Yes      | Last update timestamp                            |
 
-The requester snapshot fields preserve the information associated with the request at creation time.
+The requester and assigned-donor snapshot fields preserve the corresponding
+profile information at the time of request creation or donor confirmation.
 
-They must not be used as proof of requester identity. `requesterId` is the ownership reference.
+They must not be used as proof of identity. `requesterId` is the ownership
+reference; `assignedDonorId` identifies the authenticated donor who confirmed
+the request. All three assigned-donor fields are null until confirmation and
+are set together in the atomic status transition.
+Existing records without these fields remain valid and are treated as having
+no assigned donor; no backfill is required.
 
 ### 4.3 Request Statuses
 
@@ -201,7 +217,7 @@ The initial business workflow is:
 ```mermaid
 stateDiagram-v2
     [*] --> pending
-    pending --> inprogress: Donor confirms donation
+    pending --> inprogress: Donor confirms or Admin transitions
     inprogress --> done: Authorized status update
     inprogress --> canceled: Authorized status update
 ```
@@ -210,13 +226,21 @@ Rules:
 
 - A newly created request starts as `pending`.
 - A successful donor confirmation changes it to `inprogress`.
-- A donor may update their own eligible `inprogress` request to `done` or `canceled`.
+- The request creator may cancel their own `inprogress` request.
+- Only the assigned donor may mark an `inprogress` request `done`; the assigned
+  donor may also cancel it.
 - A completed or canceled request cannot be arbitrarily reopened.
-- Admin and volunteer operations must follow explicitly authorized transitions.
+- A volunteer may change any `inprogress` request to `done` or `canceled`.
+- An admin may change any `pending` request to `inprogress` and any
+  `inprogress` request to `done` or `canceled`.
+- Admins cannot create or edit request content. They may delete a request in
+  any status.
+- Admin and volunteer operations cannot reopen completed or canceled requests.
 - Invalid transitions must be rejected by the service layer.
 - The backend must not trust a status value simply because it was submitted by the frontend.
 
-Any additional transition must be explicitly documented before implementation.
+The transition permissions are defined in `API_CONTRACT.md`; no other
+transitions are permitted.
 
 ### 4.5 Ownership
 
@@ -224,10 +248,17 @@ Any additional transition must be explicitly documented before implementation.
 
 Rules:
 
-- A donor may access and manage only their own eligible requests.
-- An admin may access all requests.
+- A donor may access their own requests and private details for a request
+  assigned to them; ownership-based content management remains limited to
+  their own eligible requests.
+- A donor may edit and delete only their own `pending` requests.
+- An admin may access and delete all requests, and may update status only
+  through the approved transitions.
 - A volunteer may view all requests and update statuses within the volunteer permission policy.
-- Public users may access only approved public listing data.
+- Volunteers cannot edit request content or delete requests.
+- Donation dates use strict `YYYY-MM-DD` calendar validation and must be today
+  or a future date in `Asia/Dhaka`; the stored date remains UTC midnight.
+- Public users may access only the public fields defined in `API_CONTRACT.md`.
 
 ### 4.6 Indexes
 
@@ -235,10 +266,10 @@ Initial indexes:
 
 | Index                                           | Purpose                             |
 | ----------------------------------------------- | ----------------------------------- |
-| `{ requesterId: 1, createdAt: -1 }`             | Recent requests for a donor         |
-| `{ status: 1, createdAt: -1 }`                  | Status filtering and recent listing |
-| `{ bloodGroup: 1, status: 1 }`                  | Blood-group request filtering       |
-| `{ recipientDistrict: 1, recipientUpazila: 1 }` | Location filtering                  |
+| `{ requesterId: 1, createdAt: -1 }` | Recent requests for a donor |
+| `{ status: 1, createdAt: -1 }` | Status filtering and recent listing |
+| `{ bloodGroup: 1, status: 1 }` | Blood-group request filtering |
+| `{ recipientDistrict: 1, recipientUpazila: 1, status: 1, createdAt: -1 }` | Location filtering |
 
 Add or modify indexes based on measured query patterns.
 
@@ -256,24 +287,25 @@ A payment record represents a contribution attempt and its verified payment life
 
 Only successfully verified payments count toward total funding.
 
-### 5.2 Proposed Schema
+### 5.2 Implemented Schema
 
-| Field                     | Type            | Required | Description                        |
-| ------------------------- | --------------- | -------- | ---------------------------------- |
-| `_id`                     | ObjectId        | Yes      | Internal payment identifier        |
-| `userId`                  | String          | Yes      | Better Auth user ID of contributor |
-| `amountMinor`             | Number          | Yes      | Amount in integer minor units      |
-| `currency`                | String          | Yes      | ISO currency code                  |
-| `provider`                | String          | Yes      | Payment provider                   |
-| `providerSessionId`       | String / null   | No       | Stripe Checkout Session ID         |
-| `providerPaymentIntentId` | String / null   | No       | Stripe PaymentIntent ID            |
-| `status`                  | String          | Yes      | Internal payment status            |
-| `eventIds`                | Array of String | No       | Processed Stripe event IDs         |
-| `paidAt`                  | Date / null     | No       | Verified payment timestamp         |
-| `createdAt`               | Date            | Yes      | Creation timestamp                 |
-| `updatedAt`               | Date            | Yes      | Last update timestamp              |
+| Field                     | Type            | Required | Description                                             |
+| ------------------------- | --------------- | -------- | ------------------------------------------------------- |
+| `_id`                     | ObjectId        | Yes      | Internal payment identifier                             |
+| `userId`                  | String          | Yes      | Trimmed Better Auth user ID of authenticated contributor |
+| `amountMinor`             | Number          | Yes      | Positive safe integer in USD cents; 50–99,999,999       |
+| `currency`                | String          | Yes      | `["USD"]` enum; defaults to `USD`                       |
+| `provider`                | String          | Yes      | `["stripe"]` enum; defaults to `stripe`                 |
+| `providerSessionId`       | String / null   | No       | Trimmed Stripe Checkout Session ID; defaults to `null`   |
+| `providerPaymentIntentId` | String / null   | No       | Trimmed Stripe PaymentIntent ID; defaults to `null`       |
+| `status`                  | String          | Yes      | `pending`, `succeeded`, `failed`, or `canceled`; defaults to `pending` |
+| `eventIds`                | Array of String | No       | Processed Stripe event IDs; absent until an event is applied |
+| `paidAt`                  | Date / null     | No       | Verified payment timestamp; defaults to `null`           |
+| `createdAt`               | Date            | Yes      | Mongoose creation timestamp                             |
+| `updatedAt`               | Date            | Yes      | Mongoose update timestamp                               |
 
-The exact Stripe identifiers stored must match the Checkout flow implemented.
+The implemented Stripe Checkout flow stores the Checkout Session ID,
+PaymentIntent ID, and IDs of processed Stripe events.
 
 Do not store card numbers, CVCs, or other sensitive payment credentials.
 
@@ -287,13 +319,19 @@ Initially supported provider:
 
 ### 5.4 Internal Payment Statuses
 
-Proposed internal statuses:
+The Mongoose status enum is:
 
 ```js
 ["pending", "succeeded", "failed", "canceled"];
 ```
 
-The internal status mapping must be based on verified Stripe events and the selected Checkout integration.
+New records start as `pending`. Checkout creation failures set the record to
+`failed`. A verified `checkout.session.completed` event sets a matching paid
+USD record to `succeeded` and sets `paidAt`. A verified
+`payment_intent.payment_failed` event sets a matching pending or failed record
+to `failed`; a verified `checkout.session.expired` event changes a pending
+record to `canceled`. These updates are guarded so failed or expired events
+cannot overwrite a succeeded record.
 
 A browser redirect must never directly mark a payment as successful.
 
@@ -303,20 +341,21 @@ Blood Circle uses USD as its fixed payment currency.
 
 Currency rules:
 
-- Store the currency code as uppercase `USD`.
+- Store the currency code as uppercase `USD`; the Mongoose enum is exactly
+  `["USD"]` and defaults to `USD`.
 - Do not allow multiple currencies in the initial implementation.
 - Stripe Checkout must use lowercase `usd`.
 - The frontend must not select or override the payment currency.
 - The backend must assign and validate the currency.
-- Store monetary amounts as positive integer minor units.
+- Store `amountMinor` as a positive safe integer in minor units.
 - For USD, one dollar equals 100 cents.
-- `amountMinor` must be a safe integer.
 - Do not use floating-point arithmetic for financial calculations.
-- Validate minimum and maximum contribution amounts on the backend using configuration.
-- Do not invent minimum or maximum contribution limits.
+- The Mongoose schema enforces `amountMinor` from 50 through 99,999,999 cents.
+  Backend validation uses `STRIPE_MIN_AMOUNT_MINOR` and
+  `STRIPE_MAX_AMOUNT_MINOR`, which default to those bounds and may narrow them.
+  The environment configuration also constrains both settings to that range
+  and requires the configured minimum not to exceed the maximum.
 - Only verified successful payments may contribute to funding totals.
-
-The Mongoose payment model must enforce the fixed currency using an enum containing only `USD`.
 
 The application may display formatted USD values, but the database must retain the authoritative integer amount and currency code.
 
@@ -335,14 +374,16 @@ Production payment activation remains subject to the Stripe account verification
 
 Initial indexes:
 
-| Index                                   | Purpose                                        |
-| --------------------------------------- | ---------------------------------------------- |
-| Unique sparse `providerSessionId`       | Prevent duplicate Checkout session association |
-| Unique sparse `providerPaymentIntentId` | Prevent duplicate PaymentIntent association    |
-| `{ userId: 1, createdAt: -1 }`          | Contributor history                            |
-| `{ status: 1, createdAt: -1 }`          | Payment status queries                         |
+| Index | Purpose |
+| ----- | ------- |
+| Unique partial `{ providerSessionId: 1 }` where the value is a string | Prevent duplicate Checkout Session association |
+| Unique partial `{ providerPaymentIntentId: 1 }` where the value is a string | Prevent duplicate PaymentIntent association |
+| `{ userId: 1, createdAt: -1 }` | Contributor history |
+| `{ status: 1, currency: 1, paidAt: -1 }` | Verified funding total queries |
+| Unique sparse `{ eventIds: 1 }` | Prevent the same event ID being stored on multiple payments |
 
-The processed event IDs must also be protected against duplicate processing. The final webhook design must choose an atomic idempotency strategy rather than relying only on a prior read.
+Webhook updates also exclude an already-recorded event ID and use `$addToSet`
+in the atomic update. A prior read alone is not relied on for idempotency.
 
 ---
 
@@ -604,12 +645,9 @@ Do not assume changing a Mongoose schema automatically transforms existing Mongo
 
 ## 12. Current Implementation Alignment
 
-The following application collection is already implemented:
+The following application collections/models are already implemented:
 
 - `userProfiles`
-
-The following models remain to be implemented:
-
 - `donationRequests`
 - `payments`
 
@@ -623,12 +661,9 @@ Do not recreate working models without a demonstrated requirement.
 
 The following details require finalization during the relevant feature implementation:
 
-- Exact donation request field length limits.
 - Whether incomplete profiles are allowed after registration.
-- Exact donation request edit/delete eligibility rules.
-- Exact volunteer status transition permissions.
-- Stripe currency and production merchant eligibility.
-- Payment event retention and webhook idempotency implementation.
+- Production Stripe merchant eligibility.
+- Payment event retention policy.
 - Whether future audit-log collections are necessary.
 
 These items must be resolved and documented before the affected feature is implemented.

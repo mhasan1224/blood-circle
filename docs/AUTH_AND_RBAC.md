@@ -383,8 +383,8 @@ Invalid middleware configuration should fail during application setup rather tha
 | Search donors | Yes | Yes | Yes |
 | View public pending requests | Yes | Yes | Yes |
 | View private request details | Authorized requests | Yes | Yes |
-| Create own donation request | Yes | No* | Yes |
-| View own requests | Yes | Yes | Yes |
+| Create donation request | Yes | No | No |
+| View own requests | Yes | No | No |
 | View all requests | No | Yes | Yes |
 | Filter all requests | No | Yes | Yes |
 | Update own eligible request status | Yes | N/A | Yes |
@@ -430,9 +430,14 @@ An ordinary user cannot:
 
 ### 9.3 Payments
 
-A user may view only their authorized payment history.
+A donor may view only their own verified successful payment history and the
+status of their own Checkout sessions. A public endpoint may expose aggregate
+verified funding totals only; it must not expose contributor identities or
+individual payment details.
 
-Administrative access to payment data must be explicitly authorized.
+Only admins may view all verified successful payment history. Volunteers and
+donors may not view other users' payment records. Payment ownership and status
+must never be modifiable through client-supplied values.
 
 ---
 
@@ -501,14 +506,22 @@ Role changes must be handled through an admin-only backend operation.
 
 - Ordinary donors cannot change their roles.
 - Volunteers cannot change user roles.
-- Users cannot promote themselves.
+- Admins cannot change their own role through user-management endpoints.
 - Client-supplied role fields must not be trusted.
 - Invalid role values must be rejected.
 - Administrative changes should be logged appropriately.
 
 Role demotion and other transitions are not included in the confirmed assignment requirements. Do not implement additional role transitions without documenting the decision.
 
-### 11.3 Authorization Freshness
+### 11.3 Account Status Management
+
+Only an authenticated Admin may manage another user's account status.
+Supported transitions are `active` → `blocked` and `blocked` → `active`;
+repeating the current status is a conflict. An Admin cannot block their own
+account. Status changes must use an atomic database condition on the current
+status and must not be accepted through ordinary profile updates.
+
+### 11.4 Authorization Freshness
 
 The backend must load the current profile role for protected operations.
 
@@ -542,9 +555,18 @@ The frontend must not determine requester ownership or initial status.
 
 Donors may update only their own eligible requests.
 
-Volunteers may update request statuses within their permissions.
+Volunteers may update any `inprogress` request to `done` or `canceled`, but
+cannot confirm a pending request, edit request content, or delete a request.
 
-Admins may manage all requests.
+Donors may create requests; they may edit or delete only their own `pending`
+requests. A request creator may cancel their own `inprogress` request. Only an
+assigned donor may mark that request `done`; the assigned donor may also cancel
+it. Admins may transition `pending` to `inprogress` and `inprogress` to `done`
+or `canceled`, and may delete any request. Admins cannot create or edit request
+content. Terminal requests cannot be reopened.
+
+The assigned donor identity is derived from the authenticated database-backed
+profile and is included only in authorized private responses.
 
 The service must enforce the exact field-level permissions.
 
@@ -729,17 +751,14 @@ Already implemented in the current backend:
 - Role authorization middleware.
 - Role middleware unit tests.
 - Role middleware HTTP integration tests.
+- Registration and profile management, including profile update authorization.
+- Admin user listing, filtering, pagination, account block/unblock, and role promotions.
+- Donation-request ownership and role-based permission enforcement.
 
 Still required:
 
-- Complete registration and profile management feature.
-- Profile update authorization.
-- Admin user management.
-- Role promotion operations.
-- Full donation request ownership enforcement.
 - Payment authorization.
-- Additional security integration tests.
-- Frontend authentication integration.
+- Payment-specific security integration tests.
 
 Existing working implementations must be inspected and tested before modification.
 

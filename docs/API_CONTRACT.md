@@ -209,10 +209,17 @@ Required information:
 - Name.
 - Email.
 - Password.
-- Avatar URL, if available.
+- Avatar URL, if available; supplied values must be valid HTTPS URLs on the
+  exact `i.ibb.co` host, without credentials or a non-default port.
 - Blood group.
 - District.
 - Upazila.
+
+The web registration form also sends `divisionCode` as validation context.
+The backend verifies the division/district/upazila relationship against the
+canonical shared location dataset. `divisionCode` is not persisted in the
+application profile; legacy callers may omit it when the district and upazila
+resolve to a valid hierarchy.
 
 The registration flow must ensure application profile creation.
 
@@ -267,12 +274,20 @@ Purpose:
 Allowed fields:
 
 - `name`
-- `avatar`
 - `bloodGroup`
 - `district`
 - `upazila`
 
-Forbidden fields:
+`divisionCode` may accompany a district or upazila update solely as hierarchy
+validation context. It is not stored or returned. The backend validates
+location values against the canonical shared location dataset and stores the
+dataset's canonical English names.
+
+The GET response may return `avatar` as a read-only profile field. The
+`avatar` field cannot be changed through PATCH `/users/me`; avatar updates
+must use the separate `/uploads/avatar` workflow.
+
+Immutable fields through this endpoint:
 
 - `authUserId`
 - `email`
@@ -302,21 +317,51 @@ Query parameters:
 
 | Parameter | Required | Description |
 |---|---|---|
-| `bloodGroup` | No | Blood group |
-| `district` | No | District |
-| `upazila` | No | Upazila |
-| `page` | No | Page number |
-| `limit` | No | Page size |
+| `bloodGroup` | No | One of `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, or `O-` |
+| `divisionCode` | No | Optional division P-code or English name used only to validate supplied location filters; not an independent search criterion |
+| `district` | No | Trimmed string of 1 to 100 characters; exact, case-insensitive district name |
+| `upazila` | No | Trimmed string of 1 to 100 characters; exact, case-insensitive upazila name |
+| `page` | No | Integer from `1` to `100000`; defaults to `1` |
+| `limit` | No | Integer from `1` to `50`; defaults to `10` |
 
 At least one meaningful search criterion must be provided.
 
-Return only approved donor information.
+All supplied criteria are combined. Results include only profiles whose current
+role is `donor` and whose account status is `active`; promoted volunteers and
+admins are not returned.
+
+When supplied, `divisionCode` must match the filtered district and upazila.
+An upazila filter paired with `divisionCode` must also include its district.
+Without `divisionCode`, legacy upazila-only searches remain supported.
+
+Response data:
+
+```json
+{
+  "donors": [
+    {
+      "id": "application-profile-id",
+      "name": "Donor Name",
+      "avatar": null,
+      "bloodGroup": "O+",
+      "district": "Dhaka",
+      "upazila": "Dhamrai"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "totalItems": 1,
+    "totalPages": 1
+  }
+}
+```
 
 Do not expose:
 
 - Password data.
 - Authentication internals.
-- Account-management fields.
+- Email, role, status, or `authUserId`.
 - Unnecessary private information.
 
 Exclude blocked accounts.
@@ -331,14 +376,53 @@ Role: Admin
 
 Query parameters:
 
-- `status`
-- `role`
-- `page`
-- `limit`
+| Parameter | Required | Allowed values / default |
+|---|---|---|
+| `status` | No | `active` or `blocked` |
+| `role` | No | `donor`, `volunteer`, or `admin` |
+| `page` | No | Integer from `1` to `100000`; defaults to `1` |
+| `limit` | No | Integer from `1` to `50`; defaults to `10` |
 
 Purpose:
 
 - Retrieve users for administrative management.
+
+Results are sorted by creation time descending, with profile ID descending as
+the tie-breaker. The response is paginated:
+
+```json
+{
+  "success": true,
+  "message": "Users retrieved successfully.",
+  "data": {
+    "users": [
+      {
+        "id": "profile-document-id",
+        "name": "User Name",
+        "email": "user@example.com",
+        "avatar": null,
+        "bloodGroup": "A+",
+        "district": "Gazipur",
+        "upazila": "Gazipur Sadar",
+        "role": "donor",
+        "status": "active",
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "updatedAt": "2026-01-01T00:00:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+Only safe application-profile fields may be returned. Never include
+`authUserId`, authentication credentials, sessions, tokens, or internal
+secrets. Unknown query parameters are rejected.
 
 ### 6.5 Admin: Update User Status
 
@@ -361,7 +445,13 @@ Allowed values:
 - `active`
 - `blocked`
 
-The backend must enforce administrative authorization.
+The `:id` parameter is the MongoDB user-profile ID. The backend permits only
+`active` → `blocked` and `blocked` → `active`; requesting the current status
+again or any other transition returns `409 CONFLICT`. An Admin cannot block
+their own account. The request body must contain only the `status` field.
+
+The response contains the same safe user-profile shape documented for
+`GET /users`, under `data.user`.
 
 ### 6.6 Admin: Update User Role
 
@@ -385,7 +475,24 @@ Confirmed role promotions:
 - Donor → Admin.
 - Volunteer → Admin.
 
-Do not allow arbitrary role changes.
+The request body must contain only `role`, with a target of `volunteer` or
+`admin`. A donor may be promoted to either role; a volunteer may be promoted
+only to admin. Existing admins and invalid transitions cannot be changed and
+return `409 CONFLICT`. An Admin cannot change their own role. Role demotion
+and public role assignment are not supported.
+
+The response contains the same safe user-profile shape documented for
+`GET /users`, under `data.user`.
+
+All three user-management endpoints require a valid Bearer JWT and the
+current database-backed `admin` role. Invalid profile IDs, query parameters,
+or request bodies return `400 VALIDATION_ERROR`; unauthenticated and
+insufficient-role requests return `401 UNAUTHENTICATED` and `403 FORBIDDEN`,
+respectively.
+
+Successful status and role mutations emit a structured audit log containing
+the request ID, acting profile ID, target profile ID, and resulting role and
+status. Do not log authentication credentials or tokens.
 
 ---
 
@@ -401,7 +508,7 @@ Base path:
 
 Authentication: Required
 
-Allowed roles: Donor, Admin
+Allowed role: Donor
 
 The volunteer restriction follows the detailed assignment permission policy.
 
@@ -421,14 +528,29 @@ Example request:
 }
 ```
 
+Field constraints:
+
+| Field | Constraints |
+|---|---|
+| `recipientName` | 2–100 characters |
+| `recipientDistrict` | 1–100 characters |
+| `recipientUpazila` | 1–100 characters |
+| `hospitalName` | 2–160 characters |
+| `fullAddress` | 5–300 characters |
+| `bloodGroup` | One of `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-` |
+| `donationDate` | Strict valid `YYYY-MM-DD` calendar date; today or later in `Asia/Dhaka` |
+| `donationTime` | Valid 24-hour `HH:mm` time |
+| `requestMessage` | 10–1000 characters |
+
 The backend must:
 
 - Derive requester identity from authentication.
 - Derive requester name and email from the application profile.
+- Reject donation dates before the current calendar date in `Asia/Dhaka`.
 - Assign initial status `pending`.
 - Validate all required fields.
 - Reject blocked accounts.
-- Ignore or reject client-supplied ownership and status fields.
+- Reject client-supplied requester identity, ownership, or status fields.
 
 ### 7.2 Public Request Listing
 
@@ -440,7 +562,21 @@ Purpose:
 
 - Display pending donation requests.
 
-Only approved public fields may be returned.
+Only the following fields may be returned:
+
+- `id`
+- `recipientDistrict`
+- `recipientUpazila`
+- `bloodGroup`
+- `donationDate`
+- `donationTime`
+- `status`
+- `createdAt`
+
+Requester name/email, recipient name, hospital name, full address, request
+message, and internal ownership identifiers must not be returned publicly.
+Results are paginated; `page` defaults to `1` and `limit` defaults to `10`
+(maximum `50`). `page` must be between `1` and `100000`.
 
 ### 7.3 List Own Requests
 
@@ -448,7 +584,8 @@ Only approved public fields may be returned.
 
 Authentication: Required
 
-Role: Donor
+Role: Donor only. Volunteers and Admins use **GET** `/donation-requests` for
+their all-request view.
 
 Query parameters:
 
@@ -459,6 +596,8 @@ Query parameters:
 Purpose:
 
 - Retrieve the authenticated donor's requests.
+- The default `page` is `1`; the default `limit` is `10`, with a maximum of
+  `50`. `page` must be between `1` and `100000`.
 
 ### 7.4 List All Requests
 
@@ -478,6 +617,8 @@ Query parameters:
 Purpose:
 
 - Retrieve requests for volunteer and administrative dashboards.
+- The default `page` is `1`; the default `limit` is `10`, with a maximum of
+  `50`. `page` must be between `1` and `100000`.
 
 ### 7.5 Get Request Details
 
@@ -487,11 +628,13 @@ Authentication: Required
 
 Authorization:
 
-- Request owner, where permitted.
+- Donor request owner or the donor assigned to the request.
 - Volunteer.
 - Admin.
 
-Return private request details only to authorized users.
+Return private request details only to authorized users. Private details
+include requester name/email snapshots but never return `requesterId` or other
+internal ownership identifiers.
 
 ### 7.6 Update Request
 
@@ -501,17 +644,21 @@ Authentication: Required
 
 Authorization:
 
-- Owner for eligible editable fields.
-- Admin for authorized administrative changes.
+- Request owner only, while the request is `pending`.
 
 The backend must enforce field-level permissions.
 
-Do not allow donors to modify:
+Request content fields that may be edited are `recipientName`,
+`recipientDistrict`, `recipientUpazila`, `hospitalName`, `fullAddress`,
+`bloodGroup`, `donationDate`, `donationTime`, and `requestMessage`.
+
+Donors may edit their own request content only while its status is `pending`.
+Admins and volunteers cannot edit request content. Do not allow any role to modify:
 
 - `requesterId`
 - `requesterEmail`
 - `requesterName`
-- `status` through ordinary profile/request editing
+- `status` through this endpoint
 - Internal database fields
 
 Status changes must use the dedicated status endpoint.
@@ -524,8 +671,9 @@ Authentication: Required
 
 Authorization:
 
-- Owner, for eligible requests.
-- Admin, where authorized.
+- Donors may delete only their own `pending` requests.
+- Admins may delete requests in any status.
+- Volunteers may not delete requests.
 
 The service must enforce request deletion eligibility.
 
@@ -552,9 +700,19 @@ The backend must verify:
 - Request ownership where applicable.
 - Allowed status transition.
 
-A donor may change their own `inprogress` request to `done` or `canceled`.
+Allowed transitions:
 
-Volunteer and admin transitions must follow the approved permission rules.
+| Role | Allowed transition | Scope |
+|---|---|---|
+| Request creator (Donor) | `inprogress` → `canceled` | Own request only |
+| Assigned donor | `inprogress` → `done` or `canceled` | Assigned request only |
+| Volunteer | `inprogress` → `done` or `canceled` | Any request |
+| Admin | `pending` → `inprogress`; `inprogress` → `done` or `canceled` | Any request |
+
+`done` and `canceled` requests cannot be reopened. Donors cannot perform
+`pending` to `inprogress` transitions; Admins may use the status endpoint.
+
+Invalid transitions must return a conflict response.
 
 ### 7.9 Confirm Donation
 
@@ -573,11 +731,22 @@ The backend must:
 1. Validate request existence.
 2. Validate request eligibility.
 3. Validate donor account status.
-4. Perform an atomic status transition.
-5. Change `pending` to `inprogress`.
-6. Reject repeated or conflicting confirmation attempts.
+4. Atomically assign the authenticated donor's ID, name, and email and change
+   `pending` to `inprogress`.
+5. Reject repeated or conflicting confirmation attempts so only one donor can
+   be assigned.
 
 The confirmation must not be performed by an untrusted frontend-only update.
+The assigned-donor snapshot is returned only in authorized private responses.
+
+### 7.10 Request Response Shapes
+
+Single-request operations return the request under `data.request`. List
+operations return `data.requests` and `data.pagination`, using the standard
+paginated response envelope from Section 2.5. Public list items use only the
+public allowlist in Section 7.2. Private requests may include `assignedDonor`
+as `{ "id", "name", "email" }` or `null`; it must never be included in public
+responses. Delete operations return the deleted request identifier as `data.id`.
 
 ---
 
@@ -608,14 +777,10 @@ Expected information:
 }
 ```
 
-
-The application's fixed payment currency is USD.
-
-The `totalFunding.amountMinor` field represents the total of verified successful contributions in integer cents.
-
-The `totalFunding.currency` field must always be `USD`.
-
-The backend must calculate funding totals from verified successful payment records only.
+`totalFunding.amountMinor` is the sum of persisted Stripe payments with
+`status: "succeeded"`, `currency: "USD"`, and a verified `paidAt` timestamp.
+It is an integer number of cents. If there are no qualifying payments, the
+amount is zero. Pending, failed, canceled, and unverified records are excluded.
 
 
 ### 8.2 Donor Dashboard
@@ -686,8 +851,33 @@ Base path:
 
 `/fundings`
 
+### 10.1 Public Funding Summary
 
-### 10.1 Create Checkout Session
+**GET** `/fundings/summary`
+
+Authentication: Not required
+
+Purpose:
+
+- Return only the aggregate verified funding total in USD; no contributor or
+  individual payment data is exposed.
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "Funding summary retrieved successfully.",
+  "data": {
+    "totalFunding": {
+      "amountMinor": 9750,
+      "currency": "USD"
+    }
+  }
+}
+```
+
+### 10.2 Create Checkout Session
 
 **POST** `/fundings/checkout-session`
 
@@ -707,7 +897,10 @@ Example request:
 
 Request rules:
 
-- `amountMinor` must be a positive integer representing USD cents.
+- `amountMinor` must be an integer representing USD cents.
+- The default accepted range is 50 to 99,999,999 cents. The backend may
+  configure a narrower range with `STRIPE_MIN_AMOUNT_MINOR` and
+  `STRIPE_MAX_AMOUNT_MINOR`.
 - The frontend must not submit or override the payment currency.
 - The backend must use the fixed currency `usd` when creating the Stripe Checkout session.
 - The backend must validate the amount against configured minimum and maximum contribution limits.
@@ -731,7 +924,7 @@ The URL above is illustrative, not a real Checkout URL.
 
 The backend must persist the pending funding record and relevant provider identifiers according to the payment workflow.
 
-### 10.2 List Own Contributions
+### 10.3 List Own Contributions
 
 **GET** `/fundings/my`
 
@@ -739,9 +932,23 @@ Authentication: Required
 
 Purpose:
 
-- Retrieve the authenticated user's contribution history.
+- Retrieve the authenticated user's verified successful contribution history.
+- Pending and unsuccessful payment attempts are not included.
+- Supports `page` (default `1`) and `limit` (default `10`, maximum `50`).
 
-### 10.3 List Contributions
+### 10.4 Get Own Checkout Status
+
+**GET** `/fundings/my/status?sessionId=<checkout-session-id>`
+
+Authentication: Required
+
+Purpose:
+
+- Retrieve the status of a Checkout Session belonging to the authenticated
+  user. A browser redirect is not proof of payment.
+- Returns one of `pending`, `succeeded`, `failed`, or `canceled`.
+
+### 10.5 List Contributions
 
 **GET** `/fundings`
 
@@ -751,9 +958,11 @@ Role: Admin
 
 Purpose:
 
-- Retrieve funding records for authorized administration.
+- Retrieve verified successful contribution history for administrators.
+- Supports `page` (default `1`) and `limit` (default `10`, maximum `50`).
+- Only safe contribution fields are returned.
 
-### 10.4 Stripe Webhook
+### 10.6 Stripe Webhook
 
 **POST** `/fundings/webhook/stripe`
 
@@ -766,10 +975,26 @@ Requirements:
 - Validate event type.
 - Process relevant events idempotently.
 - Update payment records using trusted provider data.
+- `checkout.session.completed` confirms successful, paid USD Checkout
+  sessions; `checkout.session.expired` cancels pending records; and
+  `payment_intent.payment_failed` records a failed attempt.
+- A failed or expired event cannot overwrite a previously successful payment.
 - Return appropriate webhook responses.
 - Never trust browser redirect parameters as proof of payment.
 
 The webhook must be mounted before ordinary JSON parsing for its route.
+
+For local test-mode forwarding, install and authenticate the Stripe CLI, then
+run:
+
+```powershell
+stripe listen --events checkout.session.completed,checkout.session.expired,payment_intent.payment_failed --forward-to localhost:5000/api/fundings/webhook/stripe
+```
+
+Use Stripe test mode and official test card numbers from Stripe's testing
+documentation. The CLI displays a signing secret for local forwarding; place
+it in the backend's private `STRIPE_WEBHOOK_SECRET` environment variable only.
+Never paste or commit the secret. No live-mode payment processing is supported.
 
 ---
 
@@ -857,8 +1082,8 @@ New error codes must be added to the central error-code definition and documente
 | Own profile | No | Yes | Yes | Yes |
 | Donor search | Yes | Yes | Yes | Yes |
 | Public requests | Yes | Yes | Yes | Yes |
-| Create request | No | Yes | No* | Yes |
-| Own requests | No | Yes | Yes | Yes |
+| Create request | No | Yes | No* | No |
+| Own requests | No | Yes | No | No |
 | All requests | No | No | Yes | Yes |
 | User management | No | No | No | Yes |
 | Dashboard summary | No | No | Yes | Yes |
@@ -891,14 +1116,9 @@ Resource ownership, account status, and field-level authorization still apply.
 
 ## 15. Open Contract Decisions
 
-The following details must be finalized during implementation:
+The following details remain unresolved:
 
-- Exact Better Auth registration payload for additional profile fields.
-- Pagination defaults and maximum limits.
-- Exact donor-search response fields.
-- Donation request edit/delete eligibility.
-- Volunteer status-transition permissions.
-- Funding currency and Stripe account eligibility.
+- Stripe production account eligibility.
 - Supported Stripe webhook event types.
 - Exact payment failure and cancellation mapping.
 - File upload size and MIME-type limits.
