@@ -32,6 +32,12 @@ export type DonationRequest = DonationRequestFields & {
   updatedAt: string;
 };
 
+export type DonationRequestDetails = Omit<
+  DonationRequest,
+  "requesterName" | "requesterEmail"
+> &
+  Partial<Pick<DonationRequest, "requesterName" | "requesterEmail">>;
+
 export type PublicDonationRequest = {
   id: string;
   recipientDistrict: string;
@@ -76,5 +82,5 @@ export type DonationRequestFormValues = {
 };
 
 export type DonationRequestFieldErrors = Partial<
-  Record<keyof DonationRequestFormValues, string>
+  Record<keyof DonationRequestFormValues | "divisionCode", string>
 >;

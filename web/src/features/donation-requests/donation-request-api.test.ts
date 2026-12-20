@@ -19,6 +19,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => {
 import { ApiClientError } from "@/lib/api-client";
 import {
   createDonationRequest,
+  getDonationRequest,
   getPublicDonationRequests,
   getOwnDonationRequests,
 } from "./donation-request-api";
@@ -166,5 +167,30 @@ describe("donation request API", () => {
     expect(mocks.requestApiData.mock.calls[0]?.[0]).toBe(
       "donation-requests/my?page=1&limit=10",
     );
+  });
+
+  it("parses redacted pending request details for eligible donors and rejects redacted non-pending details", async () => {
+    const redactedPending = {
+      id: validRequest.id,
+      assignedDonor: null,
+      ...requestFields,
+      status: "pending",
+      createdAt: validRequest.createdAt,
+      updatedAt: validRequest.updatedAt,
+    };
+    mocks.requestApiData.mockResolvedValue({ request: redactedPending });
+
+    await expect(getDonationRequest(validRequest.id)).resolves.toEqual(
+      redactedPending,
+    );
+
+    mocks.requestApiData.mockResolvedValue({
+      request: { ...redactedPending, status: "inprogress" },
+    });
+
+    await expect(getDonationRequest(validRequest.id)).rejects.toMatchObject({
+      name: "ApiClientError",
+      status: 502,
+    });
   });
 });

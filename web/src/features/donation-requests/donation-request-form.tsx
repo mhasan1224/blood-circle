@@ -5,6 +5,11 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ApiClientError } from "@/lib/api-client";
+import {
+  getDivisionForDistrict,
+  validateLocationSelection,
+} from "@/features/location/location-data";
+import LocationSelector from "@/features/location/location-selector";
 import { BLOOD_GROUPS } from "@/features/users/user-profile-types";
 import type {
   DonationRequestFieldErrors,
@@ -54,10 +59,29 @@ export default function DonationRequestForm({
   successMessage: string;
 }) {
   const [values, setValues] = useState(initialValues);
+  const [divisionCode, setDivisionCode] = useState(
+    () => getDivisionForDistrict(initialValues.recipientDistrict)?.code ?? "",
+  );
   const [fieldErrors, setFieldErrors] = useState<DonationRequestFieldErrors>(
     {},
   );
   const [isSaving, setIsSaving] = useState(false);
+
+  const hasInitialLocation = Boolean(
+    initialValues.recipientDistrict || initialValues.recipientUpazila,
+  );
+  const isLocationUnchanged =
+    hasInitialLocation &&
+    values.recipientDistrict === initialValues.recipientDistrict &&
+    values.recipientUpazila === initialValues.recipientUpazila;
+  const isLegacyLocation =
+    hasInitialLocation &&
+    !validateLocationSelection({
+      divisionCode:
+        getDivisionForDistrict(initialValues.recipientDistrict)?.code ?? "",
+      district: initialValues.recipientDistrict,
+      upazila: initialValues.recipientUpazila,
+    }).success;
 
   const handleChange = (
     field: keyof DonationRequestFormValues,
@@ -71,6 +95,16 @@ export default function DonationRequestForm({
     });
   };
 
+  const clearLocationErrors = () => {
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next.divisionCode;
+      delete next.recipientDistrict;
+      delete next.recipientUpazila;
+      return next;
+    });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -78,7 +112,10 @@ export default function DonationRequestForm({
       return;
     }
 
-    const validation = validateDonationRequest(values);
+    const validation = validateDonationRequest(values, {
+      divisionCode,
+      skipLocationValidation: isLocationUnchanged,
+    });
 
     if (!validation.success) {
       setFieldErrors(validation.errors);
@@ -170,54 +207,6 @@ export default function DonationRequestForm({
           </label>,
         )}
         {field(
-          "recipientDistrict",
-          "Recipient district",
-          <label className={LABEL_CLASS} htmlFor="recipientDistrict">
-            Recipient district
-            <input
-              aria-describedby={
-                fieldErrors.recipientDistrict
-                  ? "recipientDistrict-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(fieldErrors.recipientDistrict)}
-              autoComplete="address-level1"
-              className={FIELD_CLASS}
-              id="recipientDistrict"
-              maxLength={100}
-              onChange={(event) =>
-                handleChange("recipientDistrict", event.target.value)
-              }
-              required
-              value={values.recipientDistrict}
-            />
-          </label>,
-        )}
-        {field(
-          "recipientUpazila",
-          "Recipient upazila",
-          <label className={LABEL_CLASS} htmlFor="recipientUpazila">
-            Recipient upazila
-            <input
-              aria-describedby={
-                fieldErrors.recipientUpazila
-                  ? "recipientUpazila-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(fieldErrors.recipientUpazila)}
-              autoComplete="address-level2"
-              className={FIELD_CLASS}
-              id="recipientUpazila"
-              maxLength={100}
-              onChange={(event) =>
-                handleChange("recipientUpazila", event.target.value)
-              }
-              required
-              value={values.recipientUpazila}
-            />
-          </label>,
-        )}
-        {field(
           "hospitalName",
           "Hospital name",
           <label className={LABEL_CLASS} htmlFor="hospitalName">
@@ -239,6 +228,54 @@ export default function DonationRequestForm({
             />
           </label>,
         )}
+        <div className="sm:col-span-2">
+          {isLegacyLocation && isLocationUnchanged ? (
+            <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              Current saved location: {initialValues.recipientUpazila},{" "}
+              {initialValues.recipientDistrict}. Leave the location unchanged to
+              keep it, or select a division, district, and upazila to update it.
+            </p>
+          ) : null}
+          <LocationSelector
+            district={values.recipientDistrict}
+            divisionCode={divisionCode}
+            errorClassName="mt-1.5 text-xs text-rose-700 dark:text-rose-300"
+            errors={{
+              divisionCode: fieldErrors.divisionCode,
+              district: fieldErrors.recipientDistrict,
+              upazila: fieldErrors.recipientUpazila,
+            }}
+            idPrefix="donation-request"
+            labelClassName={LABEL_CLASS}
+            onDistrictChange={(value) => {
+              setValues((current) => ({
+                ...current,
+                recipientDistrict: value,
+                recipientUpazila: "",
+              }));
+              clearLocationErrors();
+            }}
+            onDivisionChange={(value) => {
+              setDivisionCode(value);
+              setValues((current) => ({
+                ...current,
+                recipientDistrict: "",
+                recipientUpazila: "",
+              }));
+              clearLocationErrors();
+            }}
+            onUpazilaChange={(value) => {
+              setValues((current) => ({
+                ...current,
+                recipientUpazila: value,
+              }));
+              clearLocationErrors();
+            }}
+            required={!isLocationUnchanged}
+            selectClassName={FIELD_CLASS}
+            upazila={values.recipientUpazila}
+          />
+        </div>
         {field(
           "fullAddress",
           "Full address",

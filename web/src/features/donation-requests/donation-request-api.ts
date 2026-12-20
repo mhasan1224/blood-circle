@@ -1,6 +1,7 @@
 import { ApiClientError, requestApiData } from "@/lib/api-client";
 import type {
   DonationRequest,
+  DonationRequestDetails,
   DonationRequestFilters,
   DonationRequestFields,
   DonationRequestList,
@@ -166,12 +167,82 @@ const parsePagination = (value: unknown): DonationRequestPagination => {
   };
 };
 
+const parseRequestDetails = (value: unknown): DonationRequestDetails => {
+  if (
+    !isRecord(value) ||
+    "requesterId" in value ||
+    typeof value.id !== "string" ||
+    (value.assignedDonor !== null && !isAssignedDonor(value.assignedDonor)) ||
+    typeof value.recipientName !== "string" ||
+    typeof value.recipientDistrict !== "string" ||
+    typeof value.recipientUpazila !== "string" ||
+    typeof value.hospitalName !== "string" ||
+    typeof value.fullAddress !== "string" ||
+    !isBloodGroup(value.bloodGroup) ||
+    !isValidDateOnly(value.donationDate) ||
+    typeof value.donationTime !== "string" ||
+    !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.donationTime) ||
+    typeof value.requestMessage !== "string" ||
+    !isRequestStatus(value.status) ||
+    !isIsoDateTime(value.createdAt) ||
+    !isIsoDateTime(value.updatedAt)
+  ) {
+    throw invalidResponse();
+  }
+
+  const hasRequesterName = typeof value.requesterName === "string";
+  const hasRequesterEmail = typeof value.requesterEmail === "string";
+  const hasRequesterIdentity = hasRequesterName && hasRequesterEmail;
+  const omittedBothRequesterFields =
+    !("requesterName" in value) && !("requesterEmail" in value);
+
+  if (
+    hasRequesterIdentity ||
+    (omittedBothRequesterFields &&
+      value.status === "pending" &&
+      value.assignedDonor === null)
+  ) {
+    return {
+      id: value.id,
+      ...(hasRequesterIdentity
+        ? {
+            requesterName: value.requesterName as string,
+            requesterEmail: value.requesterEmail as string,
+          }
+        : {}),
+      assignedDonor: value.assignedDonor === null ? null : value.assignedDonor,
+      recipientName: value.recipientName,
+      recipientDistrict: value.recipientDistrict,
+      recipientUpazila: value.recipientUpazila,
+      hospitalName: value.hospitalName,
+      fullAddress: value.fullAddress,
+      bloodGroup: value.bloodGroup,
+      donationDate: value.donationDate,
+      donationTime: value.donationTime,
+      requestMessage: value.requestMessage,
+      status: value.status,
+      createdAt: value.createdAt,
+      updatedAt: value.updatedAt,
+    };
+  }
+
+  throw invalidResponse();
+};
+
 const extractRequest = (data: unknown): DonationRequest => {
   if (!isRecord(data) || !("request" in data)) {
     throw invalidResponse("The server returned an invalid request response.");
   }
 
   return parsePrivateRequest(data.request);
+};
+
+const extractRequestDetails = (data: unknown): DonationRequestDetails => {
+  if (!isRecord(data) || !("request" in data)) {
+    throw invalidResponse("The server returned an invalid request response.");
+  }
+
+  return parseRequestDetails(data.request);
 };
 
 const extractList = <T>(
@@ -240,13 +311,13 @@ export const getAllDonationRequests = async (
 export const getDonationRequest = async (
   id: string,
   signal?: AbortSignal,
-): Promise<DonationRequest> => {
+): Promise<DonationRequestDetails> => {
   const data = await requestApiData(
     `donation-requests/${encodeURIComponent(id)}`,
     { signal },
   );
 
-  return extractRequest(data);
+  return extractRequestDetails(data);
 };
 
 export const createDonationRequest = async (

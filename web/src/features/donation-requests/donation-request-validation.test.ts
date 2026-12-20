@@ -9,7 +9,7 @@ import type { DonationRequestFormValues } from "./donation-request-types";
 const validValues: DonationRequestFormValues = {
   recipientName: "Recipient Name",
   recipientDistrict: "Dhaka",
-  recipientUpazila: "Dhanmondi",
+  recipientUpazila: "Dhamrai",
   hospitalName: "City Hospital",
   fullAddress: "12 Example Road, Dhaka",
   bloodGroup: "O+",
@@ -63,5 +63,56 @@ describe("donation request validation", () => {
         recipientDistrict: " Dhaka ",
       }),
     ).toMatchObject({ success: false });
+  });
+
+  it("rejects unknown or mismatched canonical locations and supports skipping unchanged legacy location validation", () => {
+    expect(
+      validateDonationRequest(
+        {
+          ...validValues,
+          recipientDistrict: "Gazipur",
+          recipientUpazila: "Dhamrai",
+        },
+        { divisionCode: "BD30" },
+      ),
+    ).toMatchObject({
+      success: false,
+      errors: {
+        recipientUpazila: "Choose an upazila in the selected district.",
+      },
+    });
+
+    expect(
+      validateDonationRequest(
+        {
+          ...validValues,
+          recipientDistrict: "Dhaka",
+          recipientUpazila: "Dhanmondi",
+        },
+        { divisionCode: "BD30" },
+      ),
+    ).toMatchObject({
+      success: false,
+      errors: {
+        recipientUpazila: "Choose an upazila in the selected district.",
+      },
+    });
+
+    expect(
+      validateDonationRequest(
+        {
+          ...validValues,
+          recipientDistrict: "Dhaka",
+          recipientUpazila: "Dhanmondi",
+        },
+        { divisionCode: "BD30", skipLocationValidation: true },
+      ),
+    ).toMatchObject({
+      success: true,
+      data: {
+        recipientDistrict: "Dhaka",
+        recipientUpazila: "Dhanmondi",
+      },
+    });
   });
 });

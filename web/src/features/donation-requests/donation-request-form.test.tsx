@@ -29,11 +29,27 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-const fillForm = (overrides: Partial<Record<string, string>> = {}) => {
+const selectLocation = async (
+  user: ReturnType<typeof userEvent.setup>,
+  {
+    division = "BD30",
+    district = "BD3026",
+    upazila = "BD30260014",
+  }: { division?: string; district?: string; upazila?: string } = {},
+) => {
+  await user.selectOptions(screen.getByLabelText("Division"), division);
+  await user.selectOptions(screen.getByLabelText("District"), district);
+  await user.selectOptions(screen.getByLabelText("Upazila"), upazila);
+};
+
+const fillForm = async (
+  user: ReturnType<typeof userEvent.setup>,
+  overrides: Partial<Record<string, string>> = {},
+) => {
+  await selectLocation(user);
+
   const values = {
     "Recipient name": "Recipient Name",
-    "Recipient district": "Dhaka",
-    "Recipient upazila": "Dhanmondi",
     "Hospital name": "City Hospital",
     "Full address": "12 Example Road, Dhaka",
     "Blood group": "O+",
@@ -45,11 +61,7 @@ const fillForm = (overrides: Partial<Record<string, string>> = {}) => {
 
   for (const [label, value] of Object.entries(values)) {
     const control = screen.getByLabelText(label);
-    if (control instanceof HTMLSelectElement) {
-      fireEvent.change(control, { target: { value } });
-    } else {
-      fireEvent.change(control, { target: { value } });
-    }
+    fireEvent.change(control, { target: { value } });
   }
 };
 
@@ -59,7 +71,7 @@ describe("donation request form", () => {
     mocks.toastSuccess.mockReset();
   });
 
-  it("submits only validated editable fields", async () => {
+  it("submits only validated editable fields without divisionCode", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(
@@ -70,14 +82,14 @@ describe("donation request form", () => {
       />,
     );
 
-    fillForm();
+    await fillForm(user);
     await user.click(screen.getByRole("button", { name: "Create request" }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith({
         recipientName: "Recipient Name",
         recipientDistrict: "Dhaka",
-        recipientUpazila: "Dhanmondi",
+        recipientUpazila: "Dhamrai",
         hospitalName: "City Hospital",
         fullAddress: "12 Example Road, Dhaka",
         bloodGroup: "O+",
@@ -86,7 +98,46 @@ describe("donation request form", () => {
         requestMessage: "A patient urgently needs a blood donation.",
       });
     });
+    expect(
+      Object.hasOwn(onSave.mock.calls[0]?.[0] as object, "divisionCode"),
+    ).toBe(false);
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Created.");
+  });
+
+  it("clears district and upazila when division changes and clears upazila when district changes", async () => {
+    const user = userEvent.setup();
+    render(
+      <DonationRequestForm
+        onSave={vi.fn()}
+        submitLabel="Create request"
+        successMessage="Created."
+      />,
+    );
+
+    await selectLocation(user);
+    expect((screen.getByLabelText("District") as HTMLSelectElement).value).toBe(
+      "BD3026",
+    );
+    expect((screen.getByLabelText("Upazila") as HTMLSelectElement).value).toBe(
+      "BD30260014",
+    );
+
+    await user.selectOptions(screen.getByLabelText("District"), "BD3033");
+    expect((screen.getByLabelText("Upazila") as HTMLSelectElement).value).toBe(
+      "",
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText("Upazila"),
+      "BD30330030",
+    );
+    await user.selectOptions(screen.getByLabelText("Division"), "BD20");
+    expect((screen.getByLabelText("District") as HTMLSelectElement).value).toBe(
+      "",
+    );
+    expect((screen.getByLabelText("Upazila") as HTMLSelectElement).value).toBe(
+      "",
+    );
   });
 
   it("rejects incomplete fields before calling the API", async () => {
@@ -126,7 +177,7 @@ describe("donation request form", () => {
       />,
     );
 
-    fillForm({ "Recipient name": "Unsubmitted Recipient" });
+    await fillForm(user, { "Recipient name": "Unsubmitted Recipient" });
     await user.click(screen.getByRole("button", { name: "Create request" }));
 
     await waitFor(() => {
@@ -156,7 +207,7 @@ describe("donation request form", () => {
       />,
     );
 
-    fillForm();
+    await fillForm(user);
     const button = screen.getByRole("button", { name: "Create request" });
     await user.click(button);
     expect((button as HTMLButtonElement).disabled).toBe(true);

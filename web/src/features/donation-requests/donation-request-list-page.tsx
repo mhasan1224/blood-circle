@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { BLOOD_GROUPS } from "@/features/users/user-profile-types";
 import { ApiClientError } from "@/lib/api-client";
+import { authClient } from "@/lib/auth-client";
 import {
   getAllDonationRequests,
   getOwnDonationRequests,
@@ -57,9 +58,15 @@ const getDescription = (mode: ListMode) => {
 
 export default function DonationRequestListPage({
   mode,
+  showBrand,
 }: {
   mode: ListMode;
+  showBrand?: boolean;
 }) {
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
+  const isAuthenticated =
+    mode !== "public" || (!isSessionPending && Boolean(session?.user));
   const [result, setResult] = useState<DonationRequestList<RequestItem> | null>(
     null,
   );
@@ -135,7 +142,7 @@ export default function DonationRequestListPage({
   return (
     <DonationRequestPageShell
       description={getDescription(mode)}
-      showBrand={mode === "public"}
+      showBrand={showBrand ?? mode === "public"}
       title={getTitle(mode)}
     >
       {mode !== "public" ? (
@@ -203,7 +210,11 @@ export default function DonationRequestListPage({
         <>
           <div className="grid gap-4 lg:grid-cols-2">
             {requests.map((request) => (
-              <DonationRequestCard key={request.id} request={request} />
+              <DonationRequestCard
+                isAuthenticated={isAuthenticated}
+                key={request.id}
+                request={request}
+              />
             ))}
           </div>
           {pagination ? (

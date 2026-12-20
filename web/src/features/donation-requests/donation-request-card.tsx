@@ -32,12 +32,24 @@ const formatDate = (date: string) =>
   });
 
 export default function DonationRequestCard({
+  isAuthenticated = false,
   request,
 }: {
+  isAuthenticated?: boolean;
   request: DonationRequest | PublicDonationRequest;
 }) {
   const recipientName =
     "recipientName" in request ? request.recipientName : undefined;
+  const heading =
+    recipientName ??
+    (isAuthenticated
+      ? "Pending blood request"
+      : "Recipient details shared after sign in");
+  const actionLabel = recipientName
+    ? "View request"
+    : isAuthenticated
+      ? "View details"
+      : "Sign in to view details";
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">
@@ -47,7 +59,7 @@ export default function DonationRequestCard({
             {request.bloodGroup} blood
           </p>
           <h2 className="mt-1 text-lg font-semibold text-[#142B4A] dark:text-white">
-            {recipientName ?? "Recipient details shared after sign in"}
+            {heading}
           </h2>
         </div>
         <span
@@ -77,7 +89,7 @@ export default function DonationRequestCard({
           className="inline-flex min-h-10 items-center rounded-md text-sm font-semibold text-[#B93645] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:text-rose-300"
           href={`/dashboard/donation-requests/${encodeURIComponent(request.id)}`}
         >
-          {recipientName ? "View request" : "Sign in to view details"}
+          {actionLabel}
         </Link>
       </div>
     </article>

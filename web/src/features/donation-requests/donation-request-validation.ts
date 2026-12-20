@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import {
+  getDivisionForDistrict,
+  validateLocationSelection,
+} from "@/features/location/location-data";
 import { BLOOD_GROUPS } from "@/features/users/user-profile-types";
 import type {
   DonationRequestFieldErrors,
@@ -73,33 +77,77 @@ export type DonationRequestValidation =
   | { success: true; data: DonationRequestFields }
   | { success: false; errors: DonationRequestFieldErrors };
 
+export type DonationRequestValidationOptions = {
+  divisionCode?: string;
+  skipLocationValidation?: boolean;
+};
+
 export const validateDonationRequest = (
   values: DonationRequestFormValues,
+  options: DonationRequestValidationOptions = {},
 ): DonationRequestValidation => {
   const result = donationRequestSchema.safeParse(values);
-
-  if (result.success) {
-    return { success: true, data: result.data };
-  }
-
   const errors: DonationRequestFieldErrors = {};
 
-  for (const issue of result.error.issues) {
-    const field = issue.path[0];
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      const field = issue.path[0];
 
-    if (
-      typeof field === "string" &&
-      isDonationRequestField(field) &&
-      errors[field] === undefined
-    ) {
-      errors[field] =
-        issue.code === "too_small"
-          ? "This field is required or too short."
-          : issue.code === "too_big"
-            ? "This field is too long."
-            : "Enter a valid value.";
+      if (
+        typeof field === "string" &&
+        isDonationRequestField(field) &&
+        errors[field] === undefined
+      ) {
+        errors[field] =
+          issue.code === "too_small"
+            ? "This field is required or too short."
+            : issue.code === "too_big"
+              ? "This field is too long."
+              : "Enter a valid value.";
+      }
     }
   }
 
-  return { success: false, errors };
+  let canonicalDistrict = values.recipientDistrict;
+  let canonicalUpazila = values.recipientUpazila;
+
+  if (!options.skipLocationValidation) {
+    const divisionCode =
+      options.divisionCode ??
+      getDivisionForDistrict(values.recipientDistrict)?.code ??
+      "";
+    const location = validateLocationSelection({
+      divisionCode,
+      district: values.recipientDistrict,
+      upazila: values.recipientUpazila,
+    });
+
+    if (!location.success) {
+      if (location.errors.divisionCode && !errors.divisionCode) {
+        errors.divisionCode = location.errors.divisionCode;
+      }
+      if (location.errors.district && !errors.recipientDistrict) {
+        errors.recipientDistrict = location.errors.district;
+      }
+      if (location.errors.upazila && !errors.recipientUpazila) {
+        errors.recipientUpazila = location.errors.upazila;
+      }
+    } else {
+      canonicalDistrict = location.data.district;
+      canonicalUpazila = location.data.upazila;
+    }
+  }
+
+  if (Object.keys(errors).length > 0 || !result.success) {
+    return { success: false, errors };
+  }
+
+  return {
+    success: true,
+    data: {
+      ...result.data,
+      recipientDistrict: canonicalDistrict,
+      recipientUpazila: canonicalUpazila,
+    },
+  };
 };

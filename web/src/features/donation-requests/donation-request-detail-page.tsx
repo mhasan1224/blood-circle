@@ -16,7 +16,7 @@ import {
 } from "./donation-request-api";
 import DonationRequestPageShell from "./donation-request-page-shell";
 import type {
-  DonationRequest,
+  DonationRequestDetails,
   DonationRequestStatus,
 } from "./donation-request-types";
 
@@ -48,7 +48,7 @@ export default function DonationRequestDetailPage({
   requestId: string;
 }) {
   const router = useRouter();
-  const [request, setRequest] = useState<DonationRequest | null>(null);
+  const [request, setRequest] = useState<DonationRequestDetails | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isActing, setIsActing] = useState(false);
@@ -87,8 +87,12 @@ export default function DonationRequestDetailPage({
     return () => controller.abort();
   }, [requestId, retryKey]);
 
-  const isOwner =
-    Boolean(request && profile && request.requesterEmail === profile.email);
+  const isOwner = Boolean(
+    request &&
+      profile &&
+      request.requesterEmail &&
+      request.requesterEmail === profile.email,
+  );
   const isAssignedDonor = Boolean(
     request?.assignedDonor && profile?.email === request.assignedDonor.email,
   );
@@ -177,7 +181,9 @@ export default function DonationRequestDetailPage({
   };
 
   const canConfirm =
-    profile?.role === "donor" && request?.status === "pending";
+    profile?.role === "donor" &&
+    !isOwner &&
+    request?.status === "pending";
   const canUpdateStatus = Boolean(
     (request?.status === "inprogress" &&
       (profile?.role === "volunteer" ||
@@ -230,15 +236,26 @@ export default function DonationRequestDetailPage({
           </div>
 
           <dl className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Requester
-              </dt>
-              <dd className="mt-1 font-medium">{request.requesterName}</dd>
-              <dd className="text-sm text-slate-600 dark:text-slate-300">
-                {request.requesterEmail}
-              </dd>
-            </div>
+            {request.requesterName && request.requesterEmail ? (
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Requester
+                </dt>
+                <dd className="mt-1 font-medium">{request.requesterName}</dd>
+                <dd className="text-sm text-slate-600 dark:text-slate-300">
+                  {request.requesterEmail}
+                </dd>
+              </div>
+            ) : (
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Requester
+                </dt>
+                <dd className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  Contact details are shared after you confirm donation.
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Donation date and time

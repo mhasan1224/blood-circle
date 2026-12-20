@@ -14,7 +14,8 @@ import {
 import DonationRequestForm from "./donation-request-form";
 import DonationRequestPageShell from "./donation-request-page-shell";
 import type {
-  DonationRequest,
+  DonationRequestDetails,
+  DonationRequestFields,
   DonationRequestFormValues,
 } from "./donation-request-types";
 
@@ -24,7 +25,7 @@ const getErrorMessage = (error: unknown) =>
     : "Unable to load this donation request. Please try again.";
 
 const toFormValues = (
-  request: DonationRequest,
+  request: DonationRequestDetails,
 ): DonationRequestFormValues => ({
   recipientName: request.recipientName,
   recipientDistrict: request.recipientDistrict,
@@ -43,7 +44,7 @@ export default function EditDonationRequestPage({
   requestId: string;
 }) {
   const router = useRouter();
-  const [request, setRequest] = useState<DonationRequest | null>(null);
+  const [request, setRequest] = useState<DonationRequestDetails | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +85,8 @@ export default function EditDonationRequestPage({
     request &&
     profile &&
     profile.role === "donor" &&
+    typeof request.requesterName === "string" &&
+    typeof request.requesterEmail === "string" &&
     profile.email === request.requesterEmail &&
     request.status === "pending";
 
@@ -115,7 +118,23 @@ export default function EditDonationRequestPage({
         <DonationRequestForm
           initialValues={toFormValues(request)}
           onSave={async (fields) => {
-            const updated = await updateDonationRequest(request.id, fields);
+            const locationUnchanged =
+              fields.recipientDistrict === request.recipientDistrict &&
+              fields.recipientUpazila === request.recipientUpazila;
+            let updates: Partial<DonationRequestFields> = fields;
+
+            if (locationUnchanged) {
+              const {
+                recipientDistrict: _district,
+                recipientUpazila: _upazila,
+                ...nonLocationFields
+              } = fields;
+              void _district;
+              void _upazila;
+              updates = nonLocationFields;
+            }
+
+            const updated = await updateDonationRequest(request.id, updates);
             return updated.id;
           }}
           onSuccess={(id) => {
@@ -126,8 +145,8 @@ export default function EditDonationRequestPage({
             }
           }}
           requester={{
-            name: request.requesterName,
-            email: request.requesterEmail,
+            name: request.requesterName ?? "",
+            email: request.requesterEmail ?? "",
           }}
           submitLabel="Save changes"
           successMessage="Donation request updated."
