@@ -1,0 +1,3617 @@
+{
+  "metadata": {
+    "datasetName": "Bangladesh Administrative Locations",
+    "version": "1.0.0",
+    "preparedAt": "2026-12-20",
+    "country": "Bangladesh",
+    "counts": {
+      "divisions": 8,
+      "districts": 64,
+      "upazilas": 495
+    },
+    "sources": [
+      {
+        "name": "Bangladesh Map gazetteer units.csv",
+        "url": "https://github.com/oritromax/bangladesh-map/blob/d9a888238540f62a0c179b844a309f8825fe18cb/data/gazetteer/units.csv",
+        "rawUrl": "https://raw.githubusercontent.com/oritromax/bangladesh-map/d9a888238540f62a0c179b844a309f8825fe18cb/data/gazetteer/units.csv",
+        "repositoryRevision": "d9a888238540f62a0c179b844a309f8825fe18cb",
+        "repositoryCommitDate": "2026-11-25T11:03:01Z",
+        "rowSource": "cod-ab-v03",
+        "validOn": "2023-05-21",
+        "accessedAt": "2026-12-20",
+        "sha256": "E7C790071F0F8ADA7A8FA9D9773680C96111AF5C3E0B0F524BF26992DC703CEA",
+        "license": "BBS/OCHA-derived geographic data: CC BY-IGO 3.0. The source repository attributes Bangla names to nuhil/bangladesh-geocode (MIT)."
+      },
+      {
+        "name": "UN OCHA / HDX Bangladesh COD-AB current XLSX export",
+        "url": "https://data.humdata.org/dataset/cod-ab-bgd",
+        "resourceUrl": "https://data.humdata.org/dataset/401d3fae-4262-48c9-891f-461fd776d49b/resource/a71eb301-7447-41d0-8f08-202d83e6432e/download/bgd_admin_boundaries.xlsx",
+        "datasetSource": "Bangladesh Bureau of Statistics (BBS)",
+        "datasetDateRange": "2023-05-21/2025-06-01",
+        "reviewedAt": "2025-06-01",
+        "resourceModifiedAt": "2026-12-18",
+        "accessedAt": "2026-12-20",
+        "sha256": "413AAF4D513F88E52C6F4CC377CA8F467318E84065CFC32435A05A731082EC2E",
+        "license": "CC BY-IGO 3.0",
+        "verification": "All 507 level-3 source P-codes, English names, district codes, district names, division codes, and division names matched. The OCHA metadata separately identifies 495 actual Upazilas and 12 City Corporations."
+      },
+      {
+        "name": "Bangladesh Bureau of Statistics Geocode page",
+        "url": "https://bbs.gov.bd/pages/static-pages/6922ded1933eb65569e1d95d",
+        "pageLastUpdated": "2019-02-12",
+        "accessedAt": "2026-12-20",
+        "role": "Official geocode index and district-level reference; not the source of normalized names."
+      },
+      {
+        "name": "Bangladesh Bureau of Statistics Codes and Classifications",
+        "url": "https://bbs.gov.bd/pages/static-pages/6922dce2933eb65569e128ee",
+        "pageLastUpdated": "2016-08-30",
+        "accessedAt": "2026-12-20",
+        "role": "Reference for official division geocode prefixes."
+      },
+      {
+        "name": "Bangladesh National Portal district list",
+        "url": "https://bangladesh.gov.bd/views/district-list/District-List/",
+        "publicationOrReviewDate": "Not stated on the page",
+        "accessedAt": "2026-12-20",
+        "role": "Cross-check for the current division and district roster."
+      },
+      {
+        "name": "nuhil/bangladesh-geocode",
+        "url": "https://github.com/nuhil/bangladesh-geocode",
+        "accessedAt": "2026-12-20",
+        "license": "MIT",
+        "role": "Bangla-name provenance identified by the primary source repository."
+      }
+    ],
+    "verificationStatus": "verified"
+  },
+  "divisions": [
+    {
+      "id": "BD10",
+      "code": "BD10",
+      "name": "Barishal",
+      "nameBn": "বরিশাল",
+      "districts": [
+        {
+          "id": "BD1004",
+          "code": "BD1004",
+          "name": "Barguna",
+          "nameBn": "বরগুনা",
+          "upazilas": [
+            {
+              "id": "BD10040009",
+              "code": "BD10040009",
+              "name": "Amtali",
+              "nameBn": "আমতলী"
+            },
+            {
+              "id": "BD10040019",
+              "code": "BD10040019",
+              "name": "Bamna",
+              "nameBn": "বামনা"
+            },
+            {
+              "id": "BD10040028",
+              "code": "BD10040028",
+              "name": "Barguna Sadar",
+              "nameBn": "বরগুনা সদর"
+            },
+            {
+              "id": "BD10040047",
+              "code": "BD10040047",
+              "name": "Betagi",
+              "nameBn": "বেতাগী"
+            },
+            {
+              "id": "BD10040085",
+              "code": "BD10040085",
+              "name": "Patharghata",
+              "nameBn": "পাথরঘাটা"
+            },
+            {
+              "id": "BD10040090",
+              "code": "BD10040090",
+              "name": "Taltali",
+              "nameBn": "তালতলি"
+            }
+          ]
+        },
+        {
+          "id": "BD1006",
+          "code": "BD1006",
+          "name": "Barishal",
+          "nameBn": "বরিশাল",
+          "upazilas": [
+            {
+              "id": "BD10060002",
+              "code": "BD10060002",
+              "name": "Agailjhara",
+              "nameBn": "আগৈলঝাড়া"
+            },
+            {
+              "id": "BD10060003",
+              "code": "BD10060003",
+              "name": "Babuganj",
+              "nameBn": "বাবুগঞ্জ"
+            },
+            {
+              "id": "BD10060007",
+              "code": "BD10060007",
+              "name": "Bakerganj",
+              "nameBn": "বাকেরগঞ্জ"
+            },
+            {
+              "id": "BD10060010",
+              "code": "BD10060010",
+              "name": "Banaripara",
+              "nameBn": "বানারীপাড়া"
+            },
+            {
+              "id": "BD10060032",
+              "code": "BD10060032",
+              "name": "Gaurnadi",
+              "nameBn": "গৌরনদী"
+            },
+            {
+              "id": "BD10060036",
+              "code": "BD10060036",
+              "name": "Hijla",
+              "nameBn": "হিজলা"
+            },
+            {
+              "id": "BD10060051",
+              "code": "BD10060051",
+              "name": "Barishal Sadar (Kotwali)",
+              "nameBn": "বরিশাল সদর"
+            },
+            {
+              "id": "BD10060062",
+              "code": "BD10060062",
+              "name": "Mehendiganj",
+              "nameBn": "মেহেন্দিগঞ্জ"
+            },
+            {
+              "id": "BD10060069",
+              "code": "BD10060069",
+              "name": "Muladi",
+              "nameBn": "মুলাদী"
+            },
+            {
+              "id": "BD10060094",
+              "code": "BD10060094",
+              "name": "Ujirpur",
+              "nameBn": "উজিরপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD1009",
+          "code": "BD1009",
+          "name": "Bhola",
+          "nameBn": "ভোলা",
+          "upazilas": [
+            {
+              "id": "BD10090018",
+              "code": "BD10090018",
+              "name": "Bhola Sadar",
+              "nameBn": "ভোলা সদর"
+            },
+            {
+              "id": "BD10090021",
+              "code": "BD10090021",
+              "name": "Borhanuddin",
+              "nameBn": "বোরহান উদ্দিন"
+            },
+            {
+              "id": "BD10090025",
+              "code": "BD10090025",
+              "name": "Charfasson",
+              "nameBn": "চরফ্যাশন"
+            },
+            {
+              "id": "BD10090029",
+              "code": "BD10090029",
+              "name": "Daulatkhan",
+              "nameBn": "দৌলতখান"
+            },
+            {
+              "id": "BD10090054",
+              "code": "BD10090054",
+              "name": "Lalmohan",
+              "nameBn": "লালমোহন"
+            },
+            {
+              "id": "BD10090065",
+              "code": "BD10090065",
+              "name": "Monpura",
+              "nameBn": "মনপুরা"
+            },
+            {
+              "id": "BD10090091",
+              "code": "BD10090091",
+              "name": "Tazumuddin",
+              "nameBn": "তজুমদ্দিন"
+            }
+          ]
+        },
+        {
+          "id": "BD1042",
+          "code": "BD1042",
+          "name": "Jhalokati",
+          "nameBn": "ঝালকাঠি",
+          "upazilas": [
+            {
+              "id": "BD10420040",
+              "code": "BD10420040",
+              "name": "Jhalokathi Sadar",
+              "nameBn": "ঝালকাঠি সদর"
+            },
+            {
+              "id": "BD10420043",
+              "code": "BD10420043",
+              "name": "Kanthalia",
+              "nameBn": "কাঠালিয়া"
+            },
+            {
+              "id": "BD10420073",
+              "code": "BD10420073",
+              "name": "Nalchhity",
+              "nameBn": "নলছিটি"
+            },
+            {
+              "id": "BD10420084",
+              "code": "BD10420084",
+              "name": "Rajapur",
+              "nameBn": "রাজাপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD1078",
+          "code": "BD1078",
+          "name": "Patuakhali",
+          "nameBn": "পটুয়াখালী",
+          "upazilas": [
+            {
+              "id": "BD10780038",
+              "code": "BD10780038",
+              "name": "Bauphal",
+              "nameBn": "বাউফল"
+            },
+            {
+              "id": "BD10780052",
+              "code": "BD10780052",
+              "name": "Dashmina",
+              "nameBn": "দশমিনা"
+            },
+            {
+              "id": "BD10780055",
+              "code": "BD10780055",
+              "name": "Dumki",
+              "nameBn": "দুমকি"
+            },
+            {
+              "id": "BD10780057",
+              "code": "BD10780057",
+              "name": "Galachipa",
+              "nameBn": "গলাচিপা"
+            },
+            {
+              "id": "BD10780066",
+              "code": "BD10780066",
+              "name": "Kalapara",
+              "nameBn": "কলাপাড়া"
+            },
+            {
+              "id": "BD10780076",
+              "code": "BD10780076",
+              "name": "Mirzaganj",
+              "nameBn": "মির্জাগঞ্জ"
+            },
+            {
+              "id": "BD10780095",
+              "code": "BD10780095",
+              "name": "Patuakhali Sadar",
+              "nameBn": "পটুয়াখালী সদর"
+            },
+            {
+              "id": "BD10780097",
+              "code": "BD10780097",
+              "name": "Rangabali",
+              "nameBn": "রাঙ্গাবালী"
+            }
+          ]
+        },
+        {
+          "id": "BD1079",
+          "code": "BD1079",
+          "name": "Pirojpur",
+          "nameBn": "পিরোজপুর",
+          "upazilas": [
+            {
+              "id": "BD10790014",
+              "code": "BD10790014",
+              "name": "Bhandaria",
+              "nameBn": "ভান্ডারিয়া"
+            },
+            {
+              "id": "BD10790047",
+              "code": "BD10790047",
+              "name": "Kawkhali",
+              "nameBn": "কাউখালী"
+            },
+            {
+              "id": "BD10790058",
+              "code": "BD10790058",
+              "name": "Mathbaria",
+              "nameBn": "মঠবাড়ীয়া"
+            },
+            {
+              "id": "BD10790076",
+              "code": "BD10790076",
+              "name": "Nazirpur",
+              "nameBn": "নাজিরপুর"
+            },
+            {
+              "id": "BD10790080",
+              "code": "BD10790080",
+              "name": "Pirojpur Sadar",
+              "nameBn": "পিরোজপুর সদর"
+            },
+            {
+              "id": "BD10790087",
+              "code": "BD10790087",
+              "name": "Nesarabad (Swarupkathi)",
+              "nameBn": "নেছারাবাদ"
+            },
+            {
+              "id": "BD10790090",
+              "code": "BD10790090",
+              "name": "Indurkani",
+              "nameBn": "ইন্দুরকানী"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BD20",
+      "code": "BD20",
+      "name": "Chattogram",
+      "nameBn": "চট্টগ্রাম",
+      "districts": [
+        {
+          "id": "BD2003",
+          "code": "BD2003",
+          "name": "Bandarban",
+          "nameBn": "বান্দরবান",
+          "upazilas": [
+            {
+              "id": "BD20030004",
+              "code": "BD20030004",
+              "name": "Alikadam",
+              "nameBn": "আলীকদম"
+            },
+            {
+              "id": "BD20030014",
+              "code": "BD20030014",
+              "name": "Bandarban Sadar",
+              "nameBn": "বান্দরবান সদর"
+            },
+            {
+              "id": "BD20030051",
+              "code": "BD20030051",
+              "name": "Lama",
+              "nameBn": "লামা"
+            },
+            {
+              "id": "BD20030073",
+              "code": "BD20030073",
+              "name": "Naikkhongchhari",
+              "nameBn": "নাইক্ষ্যংছড়ি"
+            },
+            {
+              "id": "BD20030089",
+              "code": "BD20030089",
+              "name": "Rowangchhari",
+              "nameBn": "রোয়াংছড়ি"
+            },
+            {
+              "id": "BD20030091",
+              "code": "BD20030091",
+              "name": "Ruma",
+              "nameBn": "রুমা"
+            },
+            {
+              "id": "BD20030095",
+              "code": "BD20030095",
+              "name": "Thanchi",
+              "nameBn": "থানচি"
+            }
+          ]
+        },
+        {
+          "id": "BD2012",
+          "code": "BD2012",
+          "name": "Brahmanbaria",
+          "nameBn": "ব্রাহ্মণবাড়িয়া",
+          "upazilas": [
+            {
+              "id": "BD20120002",
+              "code": "BD20120002",
+              "name": "Akhaura",
+              "nameBn": "আখাউড়া"
+            },
+            {
+              "id": "BD20120004",
+              "code": "BD20120004",
+              "name": "Banchharampur",
+              "nameBn": "বাঞ্ছারামপুর"
+            },
+            {
+              "id": "BD20120007",
+              "code": "BD20120007",
+              "name": "Bijoynagar",
+              "nameBn": "বিজয়নগর"
+            },
+            {
+              "id": "BD20120013",
+              "code": "BD20120013",
+              "name": "Brahmanbaria Sadar",
+              "nameBn": "ব্রাহ্মণবাড়িয়া সদর"
+            },
+            {
+              "id": "BD20120033",
+              "code": "BD20120033",
+              "name": "Ashuganj",
+              "nameBn": "আশুগঞ্জ"
+            },
+            {
+              "id": "BD20120063",
+              "code": "BD20120063",
+              "name": "Kasba",
+              "nameBn": "কসবা"
+            },
+            {
+              "id": "BD20120085",
+              "code": "BD20120085",
+              "name": "Nabinagar",
+              "nameBn": "নবীনগর"
+            },
+            {
+              "id": "BD20120090",
+              "code": "BD20120090",
+              "name": "Nasirnagar",
+              "nameBn": "নাসিরনগর"
+            },
+            {
+              "id": "BD20120094",
+              "code": "BD20120094",
+              "name": "Sarail",
+              "nameBn": "সরাইল"
+            }
+          ]
+        },
+        {
+          "id": "BD2013",
+          "code": "BD2013",
+          "name": "Chandpur",
+          "nameBn": "চাঁদপুর",
+          "upazilas": [
+            {
+              "id": "BD20130022",
+              "code": "BD20130022",
+              "name": "Chandpur Sadar",
+              "nameBn": "চাঁদপুর সদর"
+            },
+            {
+              "id": "BD20130045",
+              "code": "BD20130045",
+              "name": "Faridganj",
+              "nameBn": "ফরিদগঞ্জ"
+            },
+            {
+              "id": "BD20130047",
+              "code": "BD20130047",
+              "name": "Haimchar",
+              "nameBn": "হাইমচর"
+            },
+            {
+              "id": "BD20130049",
+              "code": "BD20130049",
+              "name": "Hajiganj",
+              "nameBn": "হাজীগঞ্জ"
+            },
+            {
+              "id": "BD20130058",
+              "code": "BD20130058",
+              "name": "Kachua",
+              "nameBn": "কচুয়া"
+            },
+            {
+              "id": "BD20130076",
+              "code": "BD20130076",
+              "name": "Matlab Dakkhin",
+              "nameBn": "মতলব দক্ষিণ"
+            },
+            {
+              "id": "BD20130079",
+              "code": "BD20130079",
+              "name": "Matlab Uttar",
+              "nameBn": "মতলব উত্তর"
+            },
+            {
+              "id": "BD20130095",
+              "code": "BD20130095",
+              "name": "Shahrasti",
+              "nameBn": "শাহরাস্তি\t"
+            }
+          ]
+        },
+        {
+          "id": "BD2015",
+          "code": "BD2015",
+          "name": "Chattogram",
+          "nameBn": "চট্টগ্রাম",
+          "upazilas": [
+            {
+              "id": "BD20150004",
+              "code": "BD20150004",
+              "name": "Anwara",
+              "nameBn": "আনোয়ারা"
+            },
+            {
+              "id": "BD20150008",
+              "code": "BD20150008",
+              "name": "Banshkhali",
+              "nameBn": "বাঁশখালী"
+            },
+            {
+              "id": "BD20150012",
+              "code": "BD20150012",
+              "name": "Boalkhali",
+              "nameBn": "বোয়ালখালী"
+            },
+            {
+              "id": "BD20150018",
+              "code": "BD20150018",
+              "name": "Chandanaish",
+              "nameBn": "চন্দনাইশ"
+            },
+            {
+              "id": "BD20150033",
+              "code": "BD20150033",
+              "name": "Fatikchhari",
+              "nameBn": "ফটিকছড়ি"
+            },
+            {
+              "id": "BD20150037",
+              "code": "BD20150037",
+              "name": "Hathazari",
+              "nameBn": "হাটহাজারী"
+            },
+            {
+              "id": "BD20150039",
+              "code": "BD20150039",
+              "name": "Karnaphuli",
+              "nameBn": "কর্ণফুলী"
+            },
+            {
+              "id": "BD20150047",
+              "code": "BD20150047",
+              "name": "Lohagara",
+              "nameBn": "লোহাগাড়া"
+            },
+            {
+              "id": "BD20150053",
+              "code": "BD20150053",
+              "name": "Mirsarai",
+              "nameBn": "মীরসরাই"
+            },
+            {
+              "id": "BD20150061",
+              "code": "BD20150061",
+              "name": "Patiya",
+              "nameBn": "পটিয়া"
+            },
+            {
+              "id": "BD20150070",
+              "code": "BD20150070",
+              "name": "Rangunia",
+              "nameBn": "রাঙ্গুনিয়া"
+            },
+            {
+              "id": "BD20150074",
+              "code": "BD20150074",
+              "name": "Raozan",
+              "nameBn": "রাউজান"
+            },
+            {
+              "id": "BD20150078",
+              "code": "BD20150078",
+              "name": "Sandwip",
+              "nameBn": "সন্দ্বীপ"
+            },
+            {
+              "id": "BD20150082",
+              "code": "BD20150082",
+              "name": "Satkania",
+              "nameBn": "সাতকানিয়া"
+            },
+            {
+              "id": "BD20150086",
+              "code": "BD20150086",
+              "name": "Sitakunda",
+              "nameBn": "সীতাকুন্ড"
+            }
+          ]
+        },
+        {
+          "id": "BD2019",
+          "code": "BD2019",
+          "name": "Cumilla",
+          "nameBn": "কুমিল্লা",
+          "upazilas": [
+            {
+              "id": "BD20190009",
+              "code": "BD20190009",
+              "name": "Barura",
+              "nameBn": "বরুড়া"
+            },
+            {
+              "id": "BD20190015",
+              "code": "BD20190015",
+              "name": "Brahmanpara",
+              "nameBn": "ব্রাহ্মণপাড়া"
+            },
+            {
+              "id": "BD20190018",
+              "code": "BD20190018",
+              "name": "Burichang",
+              "nameBn": "বুড়িচং"
+            },
+            {
+              "id": "BD20190027",
+              "code": "BD20190027",
+              "name": "Chandina",
+              "nameBn": "চান্দিনা"
+            },
+            {
+              "id": "BD20190031",
+              "code": "BD20190031",
+              "name": "Chauddagram",
+              "nameBn": "চৌদ্দগ্রাম"
+            },
+            {
+              "id": "BD20190033",
+              "code": "BD20190033",
+              "name": "Sadar Dakkhin",
+              "nameBn": "সদর দক্ষিণ"
+            },
+            {
+              "id": "BD20190036",
+              "code": "BD20190036",
+              "name": "Daudkandi",
+              "nameBn": "দাউদকান্দি"
+            },
+            {
+              "id": "BD20190040",
+              "code": "BD20190040",
+              "name": "Debidwar",
+              "nameBn": "দেবিদ্বার"
+            },
+            {
+              "id": "BD20190054",
+              "code": "BD20190054",
+              "name": "Homna",
+              "nameBn": "হোমনা"
+            },
+            {
+              "id": "BD20190067",
+              "code": "BD20190067",
+              "name": "Adarsha Sadar",
+              "nameBn": "কুমিল্লা আদর্শ সদর"
+            },
+            {
+              "id": "BD20190072",
+              "code": "BD20190072",
+              "name": "Laksam",
+              "nameBn": "লাকসাম"
+            },
+            {
+              "id": "BD20190073",
+              "code": "BD20190073",
+              "name": "Lalmai",
+              "nameBn": "লালমাই"
+            },
+            {
+              "id": "BD20190074",
+              "code": "BD20190074",
+              "name": "Manoharganj",
+              "nameBn": "মনোহরগঞ্জ"
+            },
+            {
+              "id": "BD20190075",
+              "code": "BD20190075",
+              "name": "Meghna",
+              "nameBn": "মেঘনা"
+            },
+            {
+              "id": "BD20190081",
+              "code": "BD20190081",
+              "name": "Muradnagar",
+              "nameBn": "মুরাদনগর"
+            },
+            {
+              "id": "BD20190087",
+              "code": "BD20190087",
+              "name": "Nangalkot",
+              "nameBn": "নাঙ্গলকোট"
+            },
+            {
+              "id": "BD20190094",
+              "code": "BD20190094",
+              "name": "Titas",
+              "nameBn": "তিতাস"
+            }
+          ]
+        },
+        {
+          "id": "BD2022",
+          "code": "BD2022",
+          "name": "Cox's Bazar",
+          "nameBn": "কক্সবাজার",
+          "upazilas": [
+            {
+              "id": "BD20220016",
+              "code": "BD20220016",
+              "name": "Chakaria",
+              "nameBn": "চকরিয়া"
+            },
+            {
+              "id": "BD20220024",
+              "code": "BD20220024",
+              "name": "Coxs Bazar Sadar",
+              "nameBn": "কক্সবাজার সদর"
+            },
+            {
+              "id": "BD20220032",
+              "code": "BD20220032",
+              "name": "Eidgaon",
+              "nameBn": "ঈদগাঁও"
+            },
+            {
+              "id": "BD20220045",
+              "code": "BD20220045",
+              "name": "Kutubdia",
+              "nameBn": "কুতুবদিয়া"
+            },
+            {
+              "id": "BD20220049",
+              "code": "BD20220049",
+              "name": "Maheshkhali",
+              "nameBn": "মহেশখালী"
+            },
+            {
+              "id": "BD20220056",
+              "code": "BD20220056",
+              "name": "Pekua",
+              "nameBn": "পেকুয়া"
+            },
+            {
+              "id": "BD20220066",
+              "code": "BD20220066",
+              "name": "Ramu",
+              "nameBn": "রামু"
+            },
+            {
+              "id": "BD20220090",
+              "code": "BD20220090",
+              "name": "Teknaf",
+              "nameBn": "টেকনাফ"
+            },
+            {
+              "id": "BD20220094",
+              "code": "BD20220094",
+              "name": "Ukhia",
+              "nameBn": "উখিয়া"
+            }
+          ]
+        },
+        {
+          "id": "BD2030",
+          "code": "BD2030",
+          "name": "Feni",
+          "nameBn": "ফেনী",
+          "upazilas": [
+            {
+              "id": "BD20300014",
+              "code": "BD20300014",
+              "name": "Chhagalnaiya",
+              "nameBn": "ছাগলনাইয়া"
+            },
+            {
+              "id": "BD20300025",
+              "code": "BD20300025",
+              "name": "Daganbhuiyan",
+              "nameBn": "দাগনভূঞা"
+            },
+            {
+              "id": "BD20300029",
+              "code": "BD20300029",
+              "name": "Feni Sadar",
+              "nameBn": "ফেনী সদর"
+            },
+            {
+              "id": "BD20300041",
+              "code": "BD20300041",
+              "name": "Fulgazi",
+              "nameBn": "ফুলগাজী"
+            },
+            {
+              "id": "BD20300051",
+              "code": "BD20300051",
+              "name": "Parashuram",
+              "nameBn": "পরশুরাম"
+            },
+            {
+              "id": "BD20300094",
+              "code": "BD20300094",
+              "name": "Sonagazi",
+              "nameBn": "সোনাগাজী"
+            }
+          ]
+        },
+        {
+          "id": "BD2046",
+          "code": "BD2046",
+          "name": "Khagrachhari",
+          "nameBn": "খাগড়াছড়ি",
+          "upazilas": [
+            {
+              "id": "BD20460043",
+              "code": "BD20460043",
+              "name": "Dighinala",
+              "nameBn": "দিঘীনালা"
+            },
+            {
+              "id": "BD20460047",
+              "code": "BD20460047",
+              "name": "Guimara",
+              "nameBn": "গুইমারা"
+            },
+            {
+              "id": "BD20460049",
+              "code": "BD20460049",
+              "name": "Khagrachhari Sadar",
+              "nameBn": "খাগড়াছড়ি সদর"
+            },
+            {
+              "id": "BD20460061",
+              "code": "BD20460061",
+              "name": "Lakkhichhari",
+              "nameBn": "লক্ষীছড়ি"
+            },
+            {
+              "id": "BD20460065",
+              "code": "BD20460065",
+              "name": "Mahalchhari",
+              "nameBn": "মহালছড়ি"
+            },
+            {
+              "id": "BD20460067",
+              "code": "BD20460067",
+              "name": "Manikchhari",
+              "nameBn": "মানিকছড়ি"
+            },
+            {
+              "id": "BD20460070",
+              "code": "BD20460070",
+              "name": "Matiranga",
+              "nameBn": "মাটিরাঙ্গা"
+            },
+            {
+              "id": "BD20460077",
+              "code": "BD20460077",
+              "name": "Panchhari",
+              "nameBn": "পানছড়ি"
+            },
+            {
+              "id": "BD20460080",
+              "code": "BD20460080",
+              "name": "Ramgarh",
+              "nameBn": "রামগড়"
+            }
+          ]
+        },
+        {
+          "id": "BD2051",
+          "code": "BD2051",
+          "name": "Lakshmipur",
+          "nameBn": "লক্ষ্মীপুর",
+          "upazilas": [
+            {
+              "id": "BD20510033",
+              "code": "BD20510033",
+              "name": "Kamalnagar",
+              "nameBn": "কমলনগর"
+            },
+            {
+              "id": "BD20510043",
+              "code": "BD20510043",
+              "name": "Lakshmipur Sadar",
+              "nameBn": "লক্ষ্মীপুর সদর"
+            },
+            {
+              "id": "BD20510058",
+              "code": "BD20510058",
+              "name": "Raipur",
+              "nameBn": "রায়পুর"
+            },
+            {
+              "id": "BD20510065",
+              "code": "BD20510065",
+              "name": "Ramganj",
+              "nameBn": "রামগঞ্জ"
+            },
+            {
+              "id": "BD20510073",
+              "code": "BD20510073",
+              "name": "Ramgati",
+              "nameBn": "রামগতি"
+            }
+          ]
+        },
+        {
+          "id": "BD2075",
+          "code": "BD2075",
+          "name": "Noakhali",
+          "nameBn": "নোয়াখালী",
+          "upazilas": [
+            {
+              "id": "BD20750007",
+              "code": "BD20750007",
+              "name": "Begumganj",
+              "nameBn": "বেগমগঞ্জ"
+            },
+            {
+              "id": "BD20750010",
+              "code": "BD20750010",
+              "name": "Chatkhil",
+              "nameBn": "চাটখিল"
+            },
+            {
+              "id": "BD20750021",
+              "code": "BD20750021",
+              "name": "Companiganj",
+              "nameBn": "কোম্পানীগঞ্জ"
+            },
+            {
+              "id": "BD20750036",
+              "code": "BD20750036",
+              "name": "Hatiya",
+              "nameBn": "হাতিয়া"
+            },
+            {
+              "id": "BD20750047",
+              "code": "BD20750047",
+              "name": "Kabirhat",
+              "nameBn": "কবিরহাট"
+            },
+            {
+              "id": "BD20750080",
+              "code": "BD20750080",
+              "name": "Senbag",
+              "nameBn": "সেনবাগ"
+            },
+            {
+              "id": "BD20750083",
+              "code": "BD20750083",
+              "name": "Sonaimuri",
+              "nameBn": "সোনাইমুড়ী"
+            },
+            {
+              "id": "BD20750085",
+              "code": "BD20750085",
+              "name": "Subarnachar",
+              "nameBn": "সুবর্ণচর"
+            },
+            {
+              "id": "BD20750087",
+              "code": "BD20750087",
+              "name": "Noakhali Sadar",
+              "nameBn": "নোয়াখালী সদর"
+            }
+          ]
+        },
+        {
+          "id": "BD2084",
+          "code": "BD2084",
+          "name": "Rangamati",
+          "nameBn": "রাঙ্গামাটি",
+          "upazilas": [
+            {
+              "id": "BD20840007",
+              "code": "BD20840007",
+              "name": "Baghaichhari",
+              "nameBn": "বাঘাইছড়ি"
+            },
+            {
+              "id": "BD20840021",
+              "code": "BD20840021",
+              "name": "Barkal",
+              "nameBn": "বরকল"
+            },
+            {
+              "id": "BD20840025",
+              "code": "BD20840025",
+              "name": "Kawkhali",
+              "nameBn": "কাউখালী"
+            },
+            {
+              "id": "BD20840029",
+              "code": "BD20840029",
+              "name": "Belaichhari",
+              "nameBn": "বিলাইছড়ি"
+            },
+            {
+              "id": "BD20840036",
+              "code": "BD20840036",
+              "name": "Kaptai",
+              "nameBn": "কাপ্তাই"
+            },
+            {
+              "id": "BD20840047",
+              "code": "BD20840047",
+              "name": "Jurachhari",
+              "nameBn": "জুরাছড়ি"
+            },
+            {
+              "id": "BD20840058",
+              "code": "BD20840058",
+              "name": "Langadu",
+              "nameBn": "লংগদু"
+            },
+            {
+              "id": "BD20840075",
+              "code": "BD20840075",
+              "name": "Naniarchar",
+              "nameBn": "নানিয়ারচর"
+            },
+            {
+              "id": "BD20840078",
+              "code": "BD20840078",
+              "name": "Rajasthali",
+              "nameBn": "রাজস্থলী"
+            },
+            {
+              "id": "BD20840087",
+              "code": "BD20840087",
+              "name": "Rangamati Sadar",
+              "nameBn": "রাঙ্গামাটি সদর"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BD30",
+      "code": "BD30",
+      "name": "Dhaka",
+      "nameBn": "ঢাকা",
+      "districts": [
+        {
+          "id": "BD3026",
+          "code": "BD3026",
+          "name": "Dhaka",
+          "nameBn": "ঢাকা",
+          "upazilas": [
+            {
+              "id": "BD30260014",
+              "code": "BD30260014",
+              "name": "Dhamrai",
+              "nameBn": "ধামরাই"
+            },
+            {
+              "id": "BD30260018",
+              "code": "BD30260018",
+              "name": "Dohar",
+              "nameBn": "দোহার"
+            },
+            {
+              "id": "BD30260038",
+              "code": "BD30260038",
+              "name": "Keraniganj",
+              "nameBn": "কেরাণীগঞ্জ"
+            },
+            {
+              "id": "BD30260062",
+              "code": "BD30260062",
+              "name": "Nawabganj",
+              "nameBn": "নবাবগঞ্জ"
+            },
+            {
+              "id": "BD30260072",
+              "code": "BD30260072",
+              "name": "Savar",
+              "nameBn": "সাভার"
+            }
+          ]
+        },
+        {
+          "id": "BD3029",
+          "code": "BD3029",
+          "name": "Faridpur",
+          "nameBn": "ফরিদপুর",
+          "upazilas": [
+            {
+              "id": "BD30290003",
+              "code": "BD30290003",
+              "name": "Alfadanga",
+              "nameBn": "আলফাডাঙ্গা"
+            },
+            {
+              "id": "BD30290010",
+              "code": "BD30290010",
+              "name": "Bhanga",
+              "nameBn": "ভাঙ্গা"
+            },
+            {
+              "id": "BD30290018",
+              "code": "BD30290018",
+              "name": "Boalmari",
+              "nameBn": "বোয়ালমারী"
+            },
+            {
+              "id": "BD30290021",
+              "code": "BD30290021",
+              "name": "Char Bhadrasan",
+              "nameBn": "চরভদ্রাসন"
+            },
+            {
+              "id": "BD30290047",
+              "code": "BD30290047",
+              "name": "Faridpur Sadar",
+              "nameBn": "ফরিদপুর সদর"
+            },
+            {
+              "id": "BD30290056",
+              "code": "BD30290056",
+              "name": "Madhukhali",
+              "nameBn": "মধুখালী"
+            },
+            {
+              "id": "BD30290062",
+              "code": "BD30290062",
+              "name": "Nagarkanda",
+              "nameBn": "নগরকান্দা"
+            },
+            {
+              "id": "BD30290084",
+              "code": "BD30290084",
+              "name": "Sadarpur",
+              "nameBn": "সদরপুর"
+            },
+            {
+              "id": "BD30290090",
+              "code": "BD30290090",
+              "name": "Saltha",
+              "nameBn": "সালথা"
+            }
+          ]
+        },
+        {
+          "id": "BD3033",
+          "code": "BD3033",
+          "name": "Gazipur",
+          "nameBn": "গাজীপুর",
+          "upazilas": [
+            {
+              "id": "BD30330030",
+              "code": "BD30330030",
+              "name": "Gazipur Sadar",
+              "nameBn": "গাজীপুর সদর"
+            },
+            {
+              "id": "BD30330032",
+              "code": "BD30330032",
+              "name": "Kaliakair",
+              "nameBn": "কালিয়াকৈর"
+            },
+            {
+              "id": "BD30330034",
+              "code": "BD30330034",
+              "name": "Kaliganj",
+              "nameBn": "কালীগঞ্জ"
+            },
+            {
+              "id": "BD30330036",
+              "code": "BD30330036",
+              "name": "Kapasia",
+              "nameBn": "কাপাসিয়া"
+            },
+            {
+              "id": "BD30330086",
+              "code": "BD30330086",
+              "name": "Sreepur",
+              "nameBn": "শ্রীপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD3035",
+          "code": "BD3035",
+          "name": "Gopalganj",
+          "nameBn": "গোপালগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD30350032",
+              "code": "BD30350032",
+              "name": "Gopalganj Sadar",
+              "nameBn": "গোপালগঞ্জ সদর"
+            },
+            {
+              "id": "BD30350043",
+              "code": "BD30350043",
+              "name": "Kashiani",
+              "nameBn": "কাশিয়ানী"
+            },
+            {
+              "id": "BD30350051",
+              "code": "BD30350051",
+              "name": "Kotalipara",
+              "nameBn": "কোটালীপাড়া"
+            },
+            {
+              "id": "BD30350058",
+              "code": "BD30350058",
+              "name": "Muksudpur",
+              "nameBn": "মুকসুদপুর"
+            },
+            {
+              "id": "BD30350091",
+              "code": "BD30350091",
+              "name": "Tungipara",
+              "nameBn": "টুংগীপাড়া"
+            }
+          ]
+        },
+        {
+          "id": "BD3048",
+          "code": "BD3048",
+          "name": "Kishoreganj",
+          "nameBn": "কিশোরগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD30480002",
+              "code": "BD30480002",
+              "name": "Austagram",
+              "nameBn": "অষ্টগ্রাম"
+            },
+            {
+              "id": "BD30480006",
+              "code": "BD30480006",
+              "name": "Bajitpur",
+              "nameBn": "বাজিতপুর"
+            },
+            {
+              "id": "BD30480011",
+              "code": "BD30480011",
+              "name": "Bhairab",
+              "nameBn": "ভৈরব"
+            },
+            {
+              "id": "BD30480027",
+              "code": "BD30480027",
+              "name": "Hossainpur",
+              "nameBn": "হোসেনপুর"
+            },
+            {
+              "id": "BD30480033",
+              "code": "BD30480033",
+              "name": "Itna",
+              "nameBn": "ইটনা"
+            },
+            {
+              "id": "BD30480042",
+              "code": "BD30480042",
+              "name": "Karimganj",
+              "nameBn": "করিমগঞ্জ"
+            },
+            {
+              "id": "BD30480045",
+              "code": "BD30480045",
+              "name": "Katiadi",
+              "nameBn": "কটিয়াদী"
+            },
+            {
+              "id": "BD30480049",
+              "code": "BD30480049",
+              "name": "Kishoreganj Sadar",
+              "nameBn": "কিশোরগঞ্জ সদর"
+            },
+            {
+              "id": "BD30480054",
+              "code": "BD30480054",
+              "name": "Kuliarchar",
+              "nameBn": "কুলিয়ারচর"
+            },
+            {
+              "id": "BD30480059",
+              "code": "BD30480059",
+              "name": "Mithamain",
+              "nameBn": "মিঠামইন"
+            },
+            {
+              "id": "BD30480076",
+              "code": "BD30480076",
+              "name": "Nikli",
+              "nameBn": "নিকলী"
+            },
+            {
+              "id": "BD30480079",
+              "code": "BD30480079",
+              "name": "Pakundia",
+              "nameBn": "পাকুন্দিয়া"
+            },
+            {
+              "id": "BD30480092",
+              "code": "BD30480092",
+              "name": "Tarail",
+              "nameBn": "তাড়াইল"
+            }
+          ]
+        },
+        {
+          "id": "BD3054",
+          "code": "BD3054",
+          "name": "Madaripur",
+          "nameBn": "মাদারীপুর",
+          "upazilas": [
+            {
+              "id": "BD30540018",
+              "code": "BD30540018",
+              "name": "Dasar",
+              "nameBn": "ডাসার"
+            },
+            {
+              "id": "BD30540040",
+              "code": "BD30540040",
+              "name": "Kalkini",
+              "nameBn": "কালকিনি"
+            },
+            {
+              "id": "BD30540054",
+              "code": "BD30540054",
+              "name": "Madaripur Sadar",
+              "nameBn": "মাদারীপুর সদর"
+            },
+            {
+              "id": "BD30540080",
+              "code": "BD30540080",
+              "name": "Rajoir",
+              "nameBn": "রাজৈর"
+            },
+            {
+              "id": "BD30540087",
+              "code": "BD30540087",
+              "name": "Shibchar",
+              "nameBn": "শিবচর"
+            }
+          ]
+        },
+        {
+          "id": "BD3056",
+          "code": "BD3056",
+          "name": "Manikganj",
+          "nameBn": "মানিকগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD30560010",
+              "code": "BD30560010",
+              "name": "Daulatpur",
+              "nameBn": "দৌলতপুর"
+            },
+            {
+              "id": "BD30560022",
+              "code": "BD30560022",
+              "name": "Ghior",
+              "nameBn": "ঘিওর"
+            },
+            {
+              "id": "BD30560028",
+              "code": "BD30560028",
+              "name": "Harirampur",
+              "nameBn": "হরিরামপুর"
+            },
+            {
+              "id": "BD30560046",
+              "code": "BD30560046",
+              "name": "Manikganj Sadar",
+              "nameBn": "মানিকগঞ্জ সদর"
+            },
+            {
+              "id": "BD30560070",
+              "code": "BD30560070",
+              "name": "Saturia",
+              "nameBn": "সাটুরিয়া"
+            },
+            {
+              "id": "BD30560078",
+              "code": "BD30560078",
+              "name": "Shibalay",
+              "nameBn": "শিবালয়"
+            },
+            {
+              "id": "BD30560082",
+              "code": "BD30560082",
+              "name": "Singair",
+              "nameBn": "সিংগাইর"
+            }
+          ]
+        },
+        {
+          "id": "BD3059",
+          "code": "BD3059",
+          "name": "Munshiganj",
+          "nameBn": "মুন্সিগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD30590024",
+              "code": "BD30590024",
+              "name": "Gazaria",
+              "nameBn": "গজারিয়া"
+            },
+            {
+              "id": "BD30590044",
+              "code": "BD30590044",
+              "name": "Louhajang",
+              "nameBn": "লৌহজং"
+            },
+            {
+              "id": "BD30590056",
+              "code": "BD30590056",
+              "name": "Munshiganj Sadar",
+              "nameBn": "মুন্সিগঞ্জ সদর"
+            },
+            {
+              "id": "BD30590074",
+              "code": "BD30590074",
+              "name": "Sirajdikhan",
+              "nameBn": "সিরাজদিখান"
+            },
+            {
+              "id": "BD30590084",
+              "code": "BD30590084",
+              "name": "Sreenagar",
+              "nameBn": "শ্রীনগর"
+            },
+            {
+              "id": "BD30590094",
+              "code": "BD30590094",
+              "name": "Tongibari",
+              "nameBn": "টংগীবাড়ি"
+            }
+          ]
+        },
+        {
+          "id": "BD3067",
+          "code": "BD3067",
+          "name": "Narayanganj",
+          "nameBn": "নারায়ণগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD30670002",
+              "code": "BD30670002",
+              "name": "Araihazar",
+              "nameBn": "আড়াইহাজার"
+            },
+            {
+              "id": "BD30670004",
+              "code": "BD30670004",
+              "name": "Sonargaon",
+              "nameBn": "সোনারগাঁ"
+            },
+            {
+              "id": "BD30670006",
+              "code": "BD30670006",
+              "name": "Bandar",
+              "nameBn": "বন্দর"
+            },
+            {
+              "id": "BD30670058",
+              "code": "BD30670058",
+              "name": "Narayanganj Sadar",
+              "nameBn": "নারায়নগঞ্জ সদর"
+            },
+            {
+              "id": "BD30670068",
+              "code": "BD30670068",
+              "name": "Rupganj",
+              "nameBn": "রূপগঞ্জ"
+            }
+          ]
+        },
+        {
+          "id": "BD3068",
+          "code": "BD3068",
+          "name": "Narsingdi",
+          "nameBn": "নরসিংদী",
+          "upazilas": [
+            {
+              "id": "BD30680007",
+              "code": "BD30680007",
+              "name": "Belabo",
+              "nameBn": "বেলাবো"
+            },
+            {
+              "id": "BD30680052",
+              "code": "BD30680052",
+              "name": "Manohardi",
+              "nameBn": "মনোহরদী"
+            },
+            {
+              "id": "BD30680060",
+              "code": "BD30680060",
+              "name": "Narsingdi Sadar",
+              "nameBn": "নরসিংদী সদর"
+            },
+            {
+              "id": "BD30680063",
+              "code": "BD30680063",
+              "name": "Palash",
+              "nameBn": "পলাশ"
+            },
+            {
+              "id": "BD30680064",
+              "code": "BD30680064",
+              "name": "Raipura",
+              "nameBn": "রায়পুরা"
+            },
+            {
+              "id": "BD30680076",
+              "code": "BD30680076",
+              "name": "Shibpur",
+              "nameBn": "শিবপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD3082",
+          "code": "BD3082",
+          "name": "Rajbari",
+          "nameBn": "রাজবাড়ী",
+          "upazilas": [
+            {
+              "id": "BD30820007",
+              "code": "BD30820007",
+              "name": "Baliakandi",
+              "nameBn": "বালিয়াকান্দি"
+            },
+            {
+              "id": "BD30820029",
+              "code": "BD30820029",
+              "name": "Goalanda",
+              "nameBn": "গোয়ালন্দ"
+            },
+            {
+              "id": "BD30820047",
+              "code": "BD30820047",
+              "name": "Kalukhali",
+              "nameBn": "কালুখালী"
+            },
+            {
+              "id": "BD30820073",
+              "code": "BD30820073",
+              "name": "Pangsha",
+              "nameBn": "পাংশা"
+            },
+            {
+              "id": "BD30820076",
+              "code": "BD30820076",
+              "name": "Rajbari Sadar",
+              "nameBn": "রাজবাড়ী সদর"
+            }
+          ]
+        },
+        {
+          "id": "BD3086",
+          "code": "BD3086",
+          "name": "Shariatpur",
+          "nameBn": "শরীয়তপুর",
+          "upazilas": [
+            {
+              "id": "BD30860014",
+              "code": "BD30860014",
+              "name": "Bhedarganj",
+              "nameBn": "ভেদরগঞ্জ"
+            },
+            {
+              "id": "BD30860025",
+              "code": "BD30860025",
+              "name": "Damudya",
+              "nameBn": "ডামুড্যা"
+            },
+            {
+              "id": "BD30860036",
+              "code": "BD30860036",
+              "name": "Gosairhat",
+              "nameBn": "গোসাইরহাট"
+            },
+            {
+              "id": "BD30860065",
+              "code": "BD30860065",
+              "name": "Naria",
+              "nameBn": "নড়িয়া"
+            },
+            {
+              "id": "BD30860069",
+              "code": "BD30860069",
+              "name": "Shariatpur Sadar",
+              "nameBn": "শরিয়তপুর সদর"
+            },
+            {
+              "id": "BD30860094",
+              "code": "BD30860094",
+              "name": "Zajira",
+              "nameBn": "জাজিরা"
+            }
+          ]
+        },
+        {
+          "id": "BD3093",
+          "code": "BD3093",
+          "name": "Tangail",
+          "nameBn": "টাঙ্গাইল",
+          "upazilas": [
+            {
+              "id": "BD30930009",
+              "code": "BD30930009",
+              "name": "Basail",
+              "nameBn": "বাসাইল"
+            },
+            {
+              "id": "BD30930019",
+              "code": "BD30930019",
+              "name": "Bhuanpur",
+              "nameBn": "ভুয়াপুর"
+            },
+            {
+              "id": "BD30930023",
+              "code": "BD30930023",
+              "name": "Delduar",
+              "nameBn": "দেলদুয়ার"
+            },
+            {
+              "id": "BD30930025",
+              "code": "BD30930025",
+              "name": "Dhanbari",
+              "nameBn": "ধনবাড়ী"
+            },
+            {
+              "id": "BD30930028",
+              "code": "BD30930028",
+              "name": "Ghatail",
+              "nameBn": "ঘাটাইল"
+            },
+            {
+              "id": "BD30930038",
+              "code": "BD30930038",
+              "name": "Gopalpur",
+              "nameBn": "গোপালপুর"
+            },
+            {
+              "id": "BD30930047",
+              "code": "BD30930047",
+              "name": "Kalihati",
+              "nameBn": "কালিহাতী"
+            },
+            {
+              "id": "BD30930057",
+              "code": "BD30930057",
+              "name": "Madhupur",
+              "nameBn": "মধুপুর"
+            },
+            {
+              "id": "BD30930066",
+              "code": "BD30930066",
+              "name": "Mirzapur",
+              "nameBn": "মির্জাপুর"
+            },
+            {
+              "id": "BD30930076",
+              "code": "BD30930076",
+              "name": "Nagarpur",
+              "nameBn": "নাগরপুর"
+            },
+            {
+              "id": "BD30930085",
+              "code": "BD30930085",
+              "name": "Sakhipur",
+              "nameBn": "সখিপুর"
+            },
+            {
+              "id": "BD30930095",
+              "code": "BD30930095",
+              "name": "Tangail Sadar",
+              "nameBn": "টাঙ্গাইল সদর"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BD40",
+      "code": "BD40",
+      "name": "Khulna",
+      "nameBn": "খুলনা",
+      "districts": [
+        {
+          "id": "BD4001",
+          "code": "BD4001",
+          "name": "Bagerhat",
+          "nameBn": "বাগেরহাট",
+          "upazilas": [
+            {
+              "id": "BD40010008",
+              "code": "BD40010008",
+              "name": "Bagerhat Sadar",
+              "nameBn": "বাগেরহাট সদর"
+            },
+            {
+              "id": "BD40010014",
+              "code": "BD40010014",
+              "name": "Chitalmari",
+              "nameBn": "চিতলমারী"
+            },
+            {
+              "id": "BD40010034",
+              "code": "BD40010034",
+              "name": "Fakirhat",
+              "nameBn": "ফকিরহাট"
+            },
+            {
+              "id": "BD40010038",
+              "code": "BD40010038",
+              "name": "Kachua",
+              "nameBn": "কচুয়া"
+            },
+            {
+              "id": "BD40010056",
+              "code": "BD40010056",
+              "name": "Mollahat",
+              "nameBn": "মোল্লাহাট"
+            },
+            {
+              "id": "BD40010058",
+              "code": "BD40010058",
+              "name": "Mongla",
+              "nameBn": "মোংলা"
+            },
+            {
+              "id": "BD40010060",
+              "code": "BD40010060",
+              "name": "Morelganj",
+              "nameBn": "মোড়েলগঞ্জ"
+            },
+            {
+              "id": "BD40010073",
+              "code": "BD40010073",
+              "name": "Rampal",
+              "nameBn": "রামপাল"
+            },
+            {
+              "id": "BD40010077",
+              "code": "BD40010077",
+              "name": "Sharankhola",
+              "nameBn": "শরণখোলা"
+            }
+          ]
+        },
+        {
+          "id": "BD4018",
+          "code": "BD4018",
+          "name": "Chuadanga",
+          "nameBn": "চুয়াডাঙ্গা",
+          "upazilas": [
+            {
+              "id": "BD40180007",
+              "code": "BD40180007",
+              "name": "Alamdanga",
+              "nameBn": "আলমডাঙ্গা"
+            },
+            {
+              "id": "BD40180023",
+              "code": "BD40180023",
+              "name": "Chuadanga Sadar",
+              "nameBn": "চুয়াডাঙ্গা সদর"
+            },
+            {
+              "id": "BD40180031",
+              "code": "BD40180031",
+              "name": "Damurhuda",
+              "nameBn": "দামুড়হুদা"
+            },
+            {
+              "id": "BD40180055",
+              "code": "BD40180055",
+              "name": "Jibannagar",
+              "nameBn": "জীবননগর"
+            }
+          ]
+        },
+        {
+          "id": "BD4041",
+          "code": "BD4041",
+          "name": "Jashore",
+          "nameBn": "যশোর",
+          "upazilas": [
+            {
+              "id": "BD40410004",
+              "code": "BD40410004",
+              "name": "Abhaynagar",
+              "nameBn": "অভয়নগর"
+            },
+            {
+              "id": "BD40410009",
+              "code": "BD40410009",
+              "name": "Bagharpara",
+              "nameBn": "বাঘারপাড়া"
+            },
+            {
+              "id": "BD40410011",
+              "code": "BD40410011",
+              "name": "Chaugachha",
+              "nameBn": "চৌগাছা"
+            },
+            {
+              "id": "BD40410023",
+              "code": "BD40410023",
+              "name": "Jhikargachha",
+              "nameBn": "ঝিকরগাছা"
+            },
+            {
+              "id": "BD40410038",
+              "code": "BD40410038",
+              "name": "Keshabpur",
+              "nameBn": "কেশবপুর"
+            },
+            {
+              "id": "BD40410047",
+              "code": "BD40410047",
+              "name": "Jashore Sadar",
+              "nameBn": "যশোর সদর"
+            },
+            {
+              "id": "BD40410061",
+              "code": "BD40410061",
+              "name": "Manirampur",
+              "nameBn": "মণিরামপুর"
+            },
+            {
+              "id": "BD40410090",
+              "code": "BD40410090",
+              "name": "Sharsha",
+              "nameBn": "শার্শা"
+            }
+          ]
+        },
+        {
+          "id": "BD4044",
+          "code": "BD4044",
+          "name": "Jhenaidah",
+          "nameBn": "ঝিনাইদহ",
+          "upazilas": [
+            {
+              "id": "BD40440014",
+              "code": "BD40440014",
+              "name": "Harinakundu",
+              "nameBn": "হরিণাকুন্ডু"
+            },
+            {
+              "id": "BD40440019",
+              "code": "BD40440019",
+              "name": "Jhenaidah Sadar",
+              "nameBn": "ঝিনাইদহ সদর"
+            },
+            {
+              "id": "BD40440033",
+              "code": "BD40440033",
+              "name": "Kaliganj",
+              "nameBn": "কালীগঞ্জ"
+            },
+            {
+              "id": "BD40440042",
+              "code": "BD40440042",
+              "name": "Kotchandpur",
+              "nameBn": "কোটচাঁদপুর"
+            },
+            {
+              "id": "BD40440071",
+              "code": "BD40440071",
+              "name": "Maheshpur",
+              "nameBn": "মহেশপুর"
+            },
+            {
+              "id": "BD40440080",
+              "code": "BD40440080",
+              "name": "Shailkupa",
+              "nameBn": "শৈলকুপা"
+            }
+          ]
+        },
+        {
+          "id": "BD4047",
+          "code": "BD4047",
+          "name": "Khulna",
+          "nameBn": "খুলনা",
+          "upazilas": [
+            {
+              "id": "BD40470012",
+              "code": "BD40470012",
+              "name": "Batiaghata",
+              "nameBn": "বটিয়াঘাটা"
+            },
+            {
+              "id": "BD40470017",
+              "code": "BD40470017",
+              "name": "Dacope",
+              "nameBn": "দাকোপ"
+            },
+            {
+              "id": "BD40470030",
+              "code": "BD40470030",
+              "name": "Dumuria",
+              "nameBn": "ডুমুরিয়া"
+            },
+            {
+              "id": "BD40470040",
+              "code": "BD40470040",
+              "name": "Dighalia",
+              "nameBn": "দিঘলিয়া"
+            },
+            {
+              "id": "BD40470053",
+              "code": "BD40470053",
+              "name": "Koyra",
+              "nameBn": "কয়রা"
+            },
+            {
+              "id": "BD40470064",
+              "code": "BD40470064",
+              "name": "Paikgachha",
+              "nameBn": "পাইকগাছা"
+            },
+            {
+              "id": "BD40470069",
+              "code": "BD40470069",
+              "name": "Phultala",
+              "nameBn": "ফুলতলা"
+            },
+            {
+              "id": "BD40470075",
+              "code": "BD40470075",
+              "name": "Rupsa",
+              "nameBn": "রূপসা"
+            },
+            {
+              "id": "BD40470094",
+              "code": "BD40470094",
+              "name": "Terokhada",
+              "nameBn": "তেরখাদা"
+            }
+          ]
+        },
+        {
+          "id": "BD4050",
+          "code": "BD4050",
+          "name": "Kushtia",
+          "nameBn": "কুষ্টিয়া",
+          "upazilas": [
+            {
+              "id": "BD40500015",
+              "code": "BD40500015",
+              "name": "Bheramara",
+              "nameBn": "ভেড়ামারা"
+            },
+            {
+              "id": "BD40500039",
+              "code": "BD40500039",
+              "name": "Daulatpur",
+              "nameBn": "দৌলতপুর"
+            },
+            {
+              "id": "BD40500063",
+              "code": "BD40500063",
+              "name": "Khoksa",
+              "nameBn": "খোকসা"
+            },
+            {
+              "id": "BD40500071",
+              "code": "BD40500071",
+              "name": "Kumarkhali",
+              "nameBn": "কুমারখালী"
+            },
+            {
+              "id": "BD40500079",
+              "code": "BD40500079",
+              "name": "Kushtia Sadar",
+              "nameBn": "কুষ্টিয়া সদর"
+            },
+            {
+              "id": "BD40500094",
+              "code": "BD40500094",
+              "name": "Mirpur",
+              "nameBn": "মিরপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD4055",
+          "code": "BD4055",
+          "name": "Magura",
+          "nameBn": "মাগুরা",
+          "upazilas": [
+            {
+              "id": "BD40550057",
+              "code": "BD40550057",
+              "name": "Magura Sadar",
+              "nameBn": "মাগুরা সদর"
+            },
+            {
+              "id": "BD40550066",
+              "code": "BD40550066",
+              "name": "Mohammadpur",
+              "nameBn": "মহম্মদপুর"
+            },
+            {
+              "id": "BD40550085",
+              "code": "BD40550085",
+              "name": "Shalikha",
+              "nameBn": "শালিখা"
+            },
+            {
+              "id": "BD40550095",
+              "code": "BD40550095",
+              "name": "Sreepur",
+              "nameBn": "শ্রীপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD4057",
+          "code": "BD4057",
+          "name": "Meherpur",
+          "nameBn": "মেহেরপুর",
+          "upazilas": [
+            {
+              "id": "BD40570047",
+              "code": "BD40570047",
+              "name": "Gangni",
+              "nameBn": "গাংনী"
+            },
+            {
+              "id": "BD40570060",
+              "code": "BD40570060",
+              "name": "Mujibnagar",
+              "nameBn": "মুজিবনগর"
+            },
+            {
+              "id": "BD40570087",
+              "code": "BD40570087",
+              "name": "Meherpur Sadar",
+              "nameBn": "মেহেরপুর সদর"
+            }
+          ]
+        },
+        {
+          "id": "BD4065",
+          "code": "BD4065",
+          "name": "Narail",
+          "nameBn": "নড়াইল",
+          "upazilas": [
+            {
+              "id": "BD40650028",
+              "code": "BD40650028",
+              "name": "Kalia",
+              "nameBn": "কালিয়া"
+            },
+            {
+              "id": "BD40650052",
+              "code": "BD40650052",
+              "name": "Lohagara",
+              "nameBn": "লোহাগড়া"
+            },
+            {
+              "id": "BD40650076",
+              "code": "BD40650076",
+              "name": "Narail Sadar",
+              "nameBn": "নড়াইল সদর"
+            }
+          ]
+        },
+        {
+          "id": "BD4087",
+          "code": "BD4087",
+          "name": "Satkhira",
+          "nameBn": "সাতক্ষীরা",
+          "upazilas": [
+            {
+              "id": "BD40870004",
+              "code": "BD40870004",
+              "name": "Ashashuni",
+              "nameBn": "আশাশুনি"
+            },
+            {
+              "id": "BD40870025",
+              "code": "BD40870025",
+              "name": "Debhata",
+              "nameBn": "দেবহাটা"
+            },
+            {
+              "id": "BD40870043",
+              "code": "BD40870043",
+              "name": "Kalaroa",
+              "nameBn": "কলারোয়া"
+            },
+            {
+              "id": "BD40870047",
+              "code": "BD40870047",
+              "name": "Kaliganj",
+              "nameBn": "কালিগঞ্জ"
+            },
+            {
+              "id": "BD40870082",
+              "code": "BD40870082",
+              "name": "Satkhira Sadar",
+              "nameBn": "সাতক্ষীরা সদর"
+            },
+            {
+              "id": "BD40870086",
+              "code": "BD40870086",
+              "name": "Shyamnagar",
+              "nameBn": "শ্যামনগর"
+            },
+            {
+              "id": "BD40870090",
+              "code": "BD40870090",
+              "name": "Tala",
+              "nameBn": "তালা"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BD45",
+      "code": "BD45",
+      "name": "Mymensingh",
+      "nameBn": "ময়মনসিংহ",
+      "districts": [
+        {
+          "id": "BD4539",
+          "code": "BD4539",
+          "name": "Jamalpur",
+          "nameBn": "জামালপুর",
+          "upazilas": [
+            {
+              "id": "BD45390007",
+              "code": "BD45390007",
+              "name": "Bakshiganj",
+              "nameBn": "বকশীগঞ্জ"
+            },
+            {
+              "id": "BD45390015",
+              "code": "BD45390015",
+              "name": "Dewanganj",
+              "nameBn": "দেওয়ানগঞ্জ"
+            },
+            {
+              "id": "BD45390029",
+              "code": "BD45390029",
+              "name": "Islampur",
+              "nameBn": "ইসলামপুর"
+            },
+            {
+              "id": "BD45390036",
+              "code": "BD45390036",
+              "name": "Jamalpur Sadar",
+              "nameBn": "জামালপুর সদর"
+            },
+            {
+              "id": "BD45390058",
+              "code": "BD45390058",
+              "name": "Madarganj",
+              "nameBn": "মাদারগঞ্জ"
+            },
+            {
+              "id": "BD45390061",
+              "code": "BD45390061",
+              "name": "Melandaha",
+              "nameBn": "মেলান্দহ"
+            },
+            {
+              "id": "BD45390085",
+              "code": "BD45390085",
+              "name": "Sarishabari",
+              "nameBn": "সরিষাবাড়ী"
+            }
+          ]
+        },
+        {
+          "id": "BD4561",
+          "code": "BD4561",
+          "name": "Mymensingh",
+          "nameBn": "ময়মনসিংহ",
+          "upazilas": [
+            {
+              "id": "BD45610013",
+              "code": "BD45610013",
+              "name": "Bhaluka",
+              "nameBn": "ভালুকা"
+            },
+            {
+              "id": "BD45610016",
+              "code": "BD45610016",
+              "name": "Dhobaura",
+              "nameBn": "ধোবাউড়া"
+            },
+            {
+              "id": "BD45610020",
+              "code": "BD45610020",
+              "name": "Fulbaria",
+              "nameBn": "ফুলবাড়ীয়া"
+            },
+            {
+              "id": "BD45610022",
+              "code": "BD45610022",
+              "name": "Gafargaon",
+              "nameBn": "গফরগাঁও"
+            },
+            {
+              "id": "BD45610023",
+              "code": "BD45610023",
+              "name": "Gouripur",
+              "nameBn": "গৌরীপুর"
+            },
+            {
+              "id": "BD45610024",
+              "code": "BD45610024",
+              "name": "Haluaghat",
+              "nameBn": "হালুয়াঘাট"
+            },
+            {
+              "id": "BD45610031",
+              "code": "BD45610031",
+              "name": "Ishwarganj",
+              "nameBn": "ঈশ্বরগঞ্জ"
+            },
+            {
+              "id": "BD45610052",
+              "code": "BD45610052",
+              "name": "Mymensingh Sadar",
+              "nameBn": "ময়মনসিংহ সদর"
+            },
+            {
+              "id": "BD45610065",
+              "code": "BD45610065",
+              "name": "Muktagachha",
+              "nameBn": "মুক্তাগাছা"
+            },
+            {
+              "id": "BD45610072",
+              "code": "BD45610072",
+              "name": "Nandail",
+              "nameBn": "নান্দাইল"
+            },
+            {
+              "id": "BD45610081",
+              "code": "BD45610081",
+              "name": "Fulpur",
+              "nameBn": "ফুলপুর"
+            },
+            {
+              "id": "BD45610088",
+              "code": "BD45610088",
+              "name": "Tarakanda",
+              "nameBn": "তারাকান্দা"
+            },
+            {
+              "id": "BD45610094",
+              "code": "BD45610094",
+              "name": "Trishal",
+              "nameBn": "ত্রিশাল"
+            }
+          ]
+        },
+        {
+          "id": "BD4572",
+          "code": "BD4572",
+          "name": "Netrakona",
+          "nameBn": "নেত্রকোণা",
+          "upazilas": [
+            {
+              "id": "BD45720004",
+              "code": "BD45720004",
+              "name": "Atpara",
+              "nameBn": "আটপাড়া"
+            },
+            {
+              "id": "BD45720009",
+              "code": "BD45720009",
+              "name": "Barhatta",
+              "nameBn": "বারহাট্টা"
+            },
+            {
+              "id": "BD45720018",
+              "code": "BD45720018",
+              "name": "Durgapur",
+              "nameBn": "দুর্গাপুর"
+            },
+            {
+              "id": "BD45720038",
+              "code": "BD45720038",
+              "name": "Khaliajuri",
+              "nameBn": "খালিয়াজুরী"
+            },
+            {
+              "id": "BD45720040",
+              "code": "BD45720040",
+              "name": "Kalmakanda",
+              "nameBn": "কলমাকান্দা"
+            },
+            {
+              "id": "BD45720047",
+              "code": "BD45720047",
+              "name": "Kendua",
+              "nameBn": "কেন্দুয়া"
+            },
+            {
+              "id": "BD45720056",
+              "code": "BD45720056",
+              "name": "Madan",
+              "nameBn": "মদন"
+            },
+            {
+              "id": "BD45720063",
+              "code": "BD45720063",
+              "name": "Mohanganj",
+              "nameBn": "মোহনগঞ্জ"
+            },
+            {
+              "id": "BD45720074",
+              "code": "BD45720074",
+              "name": "Netrakona Sadar",
+              "nameBn": "নেত্রকোণা সদর"
+            },
+            {
+              "id": "BD45720083",
+              "code": "BD45720083",
+              "name": "Purbadhala",
+              "nameBn": "পূর্বধলা"
+            }
+          ]
+        },
+        {
+          "id": "BD4589",
+          "code": "BD4589",
+          "name": "Sherpur",
+          "nameBn": "শেরপুর",
+          "upazilas": [
+            {
+              "id": "BD45890037",
+              "code": "BD45890037",
+              "name": "Jhenaigati",
+              "nameBn": "ঝিনাইগাতী"
+            },
+            {
+              "id": "BD45890067",
+              "code": "BD45890067",
+              "name": "Nakla",
+              "nameBn": "নকলা"
+            },
+            {
+              "id": "BD45890070",
+              "code": "BD45890070",
+              "name": "Nalitabari",
+              "nameBn": "নালিতাবাড়ী"
+            },
+            {
+              "id": "BD45890088",
+              "code": "BD45890088",
+              "name": "Sherpur Sadar",
+              "nameBn": "শেরপুর সদর"
+            },
+            {
+              "id": "BD45890090",
+              "code": "BD45890090",
+              "name": "Sreebardi",
+              "nameBn": "শ্রীবরদী"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BD50",
+      "code": "BD50",
+      "name": "Rajshahi",
+      "nameBn": "রাজশাহী",
+      "districts": [
+        {
+          "id": "BD5010",
+          "code": "BD5010",
+          "name": "Bogura",
+          "nameBn": "বগুড়া",
+          "upazilas": [
+            {
+              "id": "BD50100006",
+              "code": "BD50100006",
+              "name": "Adamdighi",
+              "nameBn": "আদমদিঘি"
+            },
+            {
+              "id": "BD50100020",
+              "code": "BD50100020",
+              "name": "Bogura Sadar",
+              "nameBn": "বগুড়া সদর"
+            },
+            {
+              "id": "BD50100027",
+              "code": "BD50100027",
+              "name": "Dhunat",
+              "nameBn": "ধুনট"
+            },
+            {
+              "id": "BD50100033",
+              "code": "BD50100033",
+              "name": "Dupchachia",
+              "nameBn": "দুপচাচিঁয়া"
+            },
+            {
+              "id": "BD50100040",
+              "code": "BD50100040",
+              "name": "Gabtali",
+              "nameBn": "গাবতলী"
+            },
+            {
+              "id": "BD50100054",
+              "code": "BD50100054",
+              "name": "Kahaloo",
+              "nameBn": "কাহালু"
+            },
+            {
+              "id": "BD50100067",
+              "code": "BD50100067",
+              "name": "Nandigram",
+              "nameBn": "নন্দিগ্রাম"
+            },
+            {
+              "id": "BD50100081",
+              "code": "BD50100081",
+              "name": "Sariakandi",
+              "nameBn": "সারিয়াকান্দি"
+            },
+            {
+              "id": "BD50100085",
+              "code": "BD50100085",
+              "name": "Shajahanpur",
+              "nameBn": "শাজাহানপুর"
+            },
+            {
+              "id": "BD50100088",
+              "code": "BD50100088",
+              "name": "Sherpur",
+              "nameBn": "শেরপুর"
+            },
+            {
+              "id": "BD50100094",
+              "code": "BD50100094",
+              "name": "Shibganj",
+              "nameBn": "শিবগঞ্জ"
+            },
+            {
+              "id": "BD50100095",
+              "code": "BD50100095",
+              "name": "Sonatala",
+              "nameBn": "সোনাতলা"
+            }
+          ]
+        },
+        {
+          "id": "BD5038",
+          "code": "BD5038",
+          "name": "Joypurhat",
+          "nameBn": "জয়পুরহাট",
+          "upazilas": [
+            {
+              "id": "BD50380013",
+              "code": "BD50380013",
+              "name": "Akkelpur",
+              "nameBn": "আক্কেলপুর"
+            },
+            {
+              "id": "BD50380047",
+              "code": "BD50380047",
+              "name": "Joypurhat Sadar",
+              "nameBn": "জয়পুরহাট সদর"
+            },
+            {
+              "id": "BD50380058",
+              "code": "BD50380058",
+              "name": "Kalai",
+              "nameBn": "কালাই"
+            },
+            {
+              "id": "BD50380061",
+              "code": "BD50380061",
+              "name": "Khetlal",
+              "nameBn": "ক্ষেতলাল"
+            },
+            {
+              "id": "BD50380074",
+              "code": "BD50380074",
+              "name": "Panchbibi",
+              "nameBn": "পাঁচবিবি"
+            }
+          ]
+        },
+        {
+          "id": "BD5064",
+          "code": "BD5064",
+          "name": "Naogaon",
+          "nameBn": "নওগাঁ",
+          "upazilas": [
+            {
+              "id": "BD50640003",
+              "code": "BD50640003",
+              "name": "Atrai",
+              "nameBn": "আত্রাই"
+            },
+            {
+              "id": "BD50640006",
+              "code": "BD50640006",
+              "name": "Badalgachhi",
+              "nameBn": "বদলগাছী"
+            },
+            {
+              "id": "BD50640028",
+              "code": "BD50640028",
+              "name": "Dhamoirhat",
+              "nameBn": "ধামইরহাট"
+            },
+            {
+              "id": "BD50640047",
+              "code": "BD50640047",
+              "name": "Manda",
+              "nameBn": "মান্দা"
+            },
+            {
+              "id": "BD50640050",
+              "code": "BD50640050",
+              "name": "Mahadebpur",
+              "nameBn": "মহাদেবপুর"
+            },
+            {
+              "id": "BD50640060",
+              "code": "BD50640060",
+              "name": "Naogaon Sadar",
+              "nameBn": "নওগাঁ সদর"
+            },
+            {
+              "id": "BD50640069",
+              "code": "BD50640069",
+              "name": "Niamatpur",
+              "nameBn": "নিয়ামতপুর"
+            },
+            {
+              "id": "BD50640075",
+              "code": "BD50640075",
+              "name": "Patnitala",
+              "nameBn": "পত্নিতলা"
+            },
+            {
+              "id": "BD50640079",
+              "code": "BD50640079",
+              "name": "Porsha",
+              "nameBn": "পোরশা"
+            },
+            {
+              "id": "BD50640085",
+              "code": "BD50640085",
+              "name": "Raninagar",
+              "nameBn": "রাণীনগর"
+            },
+            {
+              "id": "BD50640086",
+              "code": "BD50640086",
+              "name": "Sapahar",
+              "nameBn": "সাপাহার"
+            }
+          ]
+        },
+        {
+          "id": "BD5069",
+          "code": "BD5069",
+          "name": "Natore",
+          "nameBn": "নাটোর",
+          "upazilas": [
+            {
+              "id": "BD50690009",
+              "code": "BD50690009",
+              "name": "Bagatipara",
+              "nameBn": "বাগাতিপাড়া"
+            },
+            {
+              "id": "BD50690015",
+              "code": "BD50690015",
+              "name": "Baraigram",
+              "nameBn": "বড়াইগ্রাম"
+            },
+            {
+              "id": "BD50690041",
+              "code": "BD50690041",
+              "name": "Gurudaspur",
+              "nameBn": "গুরুদাসপুর"
+            },
+            {
+              "id": "BD50690044",
+              "code": "BD50690044",
+              "name": "Lalpur",
+              "nameBn": "লালপুর"
+            },
+            {
+              "id": "BD50690055",
+              "code": "BD50690055",
+              "name": "Naldanga",
+              "nameBn": "নলডাঙ্গা"
+            },
+            {
+              "id": "BD50690063",
+              "code": "BD50690063",
+              "name": "Natore Sadar",
+              "nameBn": "নাটোর সদর"
+            },
+            {
+              "id": "BD50690091",
+              "code": "BD50690091",
+              "name": "Singra",
+              "nameBn": "সিংড়া"
+            }
+          ]
+        },
+        {
+          "id": "BD5070",
+          "code": "BD5070",
+          "name": "Chapainababganj",
+          "nameBn": "চাঁপাইনবাবগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD50700018",
+              "code": "BD50700018",
+              "name": "Bholahat",
+              "nameBn": "ভোলাহাট"
+            },
+            {
+              "id": "BD50700037",
+              "code": "BD50700037",
+              "name": "Gomastapur",
+              "nameBn": "গোমস্তাপুর"
+            },
+            {
+              "id": "BD50700056",
+              "code": "BD50700056",
+              "name": "Nachole",
+              "nameBn": "নাচোল"
+            },
+            {
+              "id": "BD50700066",
+              "code": "BD50700066",
+              "name": "Chapainawabganj Sadar",
+              "nameBn": "চাঁপাইনবাবগঞ্জ সদর"
+            },
+            {
+              "id": "BD50700088",
+              "code": "BD50700088",
+              "name": "Shibganj",
+              "nameBn": "শিবগঞ্জ"
+            }
+          ]
+        },
+        {
+          "id": "BD5076",
+          "code": "BD5076",
+          "name": "Pabna",
+          "nameBn": "পাবনা",
+          "upazilas": [
+            {
+              "id": "BD50760005",
+              "code": "BD50760005",
+              "name": "Atgharia",
+              "nameBn": "আটঘরিয়া"
+            },
+            {
+              "id": "BD50760016",
+              "code": "BD50760016",
+              "name": "Bera",
+              "nameBn": "বেড়া"
+            },
+            {
+              "id": "BD50760019",
+              "code": "BD50760019",
+              "name": "Bhangura",
+              "nameBn": "ভাঙ্গুড়া"
+            },
+            {
+              "id": "BD50760022",
+              "code": "BD50760022",
+              "name": "Chatmohar",
+              "nameBn": "চাটমোহর"
+            },
+            {
+              "id": "BD50760033",
+              "code": "BD50760033",
+              "name": "Faridpur",
+              "nameBn": "ফরিদপুর"
+            },
+            {
+              "id": "BD50760039",
+              "code": "BD50760039",
+              "name": "Ishwardi",
+              "nameBn": "ঈশ্বরদী"
+            },
+            {
+              "id": "BD50760055",
+              "code": "BD50760055",
+              "name": "Pabna Sadar",
+              "nameBn": "পাবনা সদর"
+            },
+            {
+              "id": "BD50760072",
+              "code": "BD50760072",
+              "name": "Santhia",
+              "nameBn": "সাঁথিয়া"
+            },
+            {
+              "id": "BD50760083",
+              "code": "BD50760083",
+              "name": "Sujanagar",
+              "nameBn": "সুজানগর"
+            }
+          ]
+        },
+        {
+          "id": "BD5081",
+          "code": "BD5081",
+          "name": "Rajshahi",
+          "nameBn": "রাজশাহী",
+          "upazilas": [
+            {
+              "id": "BD50810010",
+              "code": "BD50810010",
+              "name": "Bagha",
+              "nameBn": "বাঘা"
+            },
+            {
+              "id": "BD50810012",
+              "code": "BD50810012",
+              "name": "Bagmara",
+              "nameBn": "বাগমারা"
+            },
+            {
+              "id": "BD50810025",
+              "code": "BD50810025",
+              "name": "Charghat",
+              "nameBn": "চারঘাট"
+            },
+            {
+              "id": "BD50810031",
+              "code": "BD50810031",
+              "name": "Durgapur",
+              "nameBn": "দুর্গাপুর"
+            },
+            {
+              "id": "BD50810034",
+              "code": "BD50810034",
+              "name": "Godagari",
+              "nameBn": "গোদাগাড়ী"
+            },
+            {
+              "id": "BD50810053",
+              "code": "BD50810053",
+              "name": "Mohanpur",
+              "nameBn": "মোহনপুর"
+            },
+            {
+              "id": "BD50810072",
+              "code": "BD50810072",
+              "name": "Paba",
+              "nameBn": "পবা"
+            },
+            {
+              "id": "BD50810082",
+              "code": "BD50810082",
+              "name": "Puthia",
+              "nameBn": "পুঠিয়া"
+            },
+            {
+              "id": "BD50810094",
+              "code": "BD50810094",
+              "name": "Tanore",
+              "nameBn": "তানোর"
+            }
+          ]
+        },
+        {
+          "id": "BD5088",
+          "code": "BD5088",
+          "name": "Sirajganj",
+          "nameBn": "সিরাজগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD50880011",
+              "code": "BD50880011",
+              "name": "Belkuchi",
+              "nameBn": "বেলকুচি"
+            },
+            {
+              "id": "BD50880027",
+              "code": "BD50880027",
+              "name": "Chouhali",
+              "nameBn": "চৌহালি"
+            },
+            {
+              "id": "BD50880044",
+              "code": "BD50880044",
+              "name": "Kamarkhanda",
+              "nameBn": "কামারখন্দ"
+            },
+            {
+              "id": "BD50880050",
+              "code": "BD50880050",
+              "name": "Kazipur",
+              "nameBn": "কাজীপুর"
+            },
+            {
+              "id": "BD50880061",
+              "code": "BD50880061",
+              "name": "Rayganj",
+              "nameBn": "রায়গঞ্জ"
+            },
+            {
+              "id": "BD50880067",
+              "code": "BD50880067",
+              "name": "Shahjadpur",
+              "nameBn": "শাহজাদপুর"
+            },
+            {
+              "id": "BD50880078",
+              "code": "BD50880078",
+              "name": "Sirajganj Sadar",
+              "nameBn": "সিরাজগঞ্জ সদর"
+            },
+            {
+              "id": "BD50880089",
+              "code": "BD50880089",
+              "name": "Tarash",
+              "nameBn": "তাড়াশ"
+            },
+            {
+              "id": "BD50880094",
+              "code": "BD50880094",
+              "name": "Ullapara",
+              "nameBn": "উল্লাপাড়া"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BD55",
+      "code": "BD55",
+      "name": "Rangpur",
+      "nameBn": "রংপুর",
+      "districts": [
+        {
+          "id": "BD5527",
+          "code": "BD5527",
+          "name": "Dinajpur",
+          "nameBn": "দিনাজপুর",
+          "upazilas": [
+            {
+              "id": "BD55270010",
+              "code": "BD55270010",
+              "name": "Birampur",
+              "nameBn": "বিরামপুর"
+            },
+            {
+              "id": "BD55270012",
+              "code": "BD55270012",
+              "name": "Birganj",
+              "nameBn": "বীরগঞ্জ"
+            },
+            {
+              "id": "BD55270017",
+              "code": "BD55270017",
+              "name": "Birol",
+              "nameBn": "বিরল"
+            },
+            {
+              "id": "BD55270021",
+              "code": "BD55270021",
+              "name": "Bochaganj",
+              "nameBn": "বোচাগঞ্জ"
+            },
+            {
+              "id": "BD55270030",
+              "code": "BD55270030",
+              "name": "Chirirbandar",
+              "nameBn": "চিরিরবন্দর"
+            },
+            {
+              "id": "BD55270038",
+              "code": "BD55270038",
+              "name": "Fulbari",
+              "nameBn": "ফুলবাড়ী"
+            },
+            {
+              "id": "BD55270043",
+              "code": "BD55270043",
+              "name": "Ghoraghat",
+              "nameBn": "ঘোড়াঘাট"
+            },
+            {
+              "id": "BD55270047",
+              "code": "BD55270047",
+              "name": "Hakimpur",
+              "nameBn": "হাকিমপুর"
+            },
+            {
+              "id": "BD55270056",
+              "code": "BD55270056",
+              "name": "Kaharole",
+              "nameBn": "কাহারোল"
+            },
+            {
+              "id": "BD55270060",
+              "code": "BD55270060",
+              "name": "Khansama",
+              "nameBn": "খানসামা"
+            },
+            {
+              "id": "BD55270064",
+              "code": "BD55270064",
+              "name": "Dinajpur Sadar",
+              "nameBn": "দিনাজপুর সদর"
+            },
+            {
+              "id": "BD55270069",
+              "code": "BD55270069",
+              "name": "Nababganj",
+              "nameBn": "নবাবগঞ্জ"
+            },
+            {
+              "id": "BD55270077",
+              "code": "BD55270077",
+              "name": "Parbatipur",
+              "nameBn": "পার্বতীপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD5532",
+          "code": "BD5532",
+          "name": "Gaibandha",
+          "nameBn": "গাইবান্ধা",
+          "upazilas": [
+            {
+              "id": "BD55320021",
+              "code": "BD55320021",
+              "name": "Fulchhari",
+              "nameBn": "ফুলছড়ি"
+            },
+            {
+              "id": "BD55320024",
+              "code": "BD55320024",
+              "name": "Gaibandha Sadar",
+              "nameBn": "গাইবান্ধা সদর"
+            },
+            {
+              "id": "BD55320030",
+              "code": "BD55320030",
+              "name": "Gobindaganj",
+              "nameBn": "গোবিন্দগঞ্জ"
+            },
+            {
+              "id": "BD55320067",
+              "code": "BD55320067",
+              "name": "Palashbari",
+              "nameBn": "পলাশবাড়ী"
+            },
+            {
+              "id": "BD55320082",
+              "code": "BD55320082",
+              "name": "Sadullapur",
+              "nameBn": "সাদুল্লাপুর"
+            },
+            {
+              "id": "BD55320088",
+              "code": "BD55320088",
+              "name": "Saghata",
+              "nameBn": "সাঘাটা"
+            },
+            {
+              "id": "BD55320091",
+              "code": "BD55320091",
+              "name": "Sundarganj",
+              "nameBn": "সুন্দরগঞ্জ"
+            }
+          ]
+        },
+        {
+          "id": "BD5549",
+          "code": "BD5549",
+          "name": "Kurigram",
+          "nameBn": "কুড়িগ্রাম",
+          "upazilas": [
+            {
+              "id": "BD55490006",
+              "code": "BD55490006",
+              "name": "Bhurungamari",
+              "nameBn": "ভুরুঙ্গামারী"
+            },
+            {
+              "id": "BD55490008",
+              "code": "BD55490008",
+              "name": "Rajibpur",
+              "nameBn": "চর রাজিবপুর"
+            },
+            {
+              "id": "BD55490009",
+              "code": "BD55490009",
+              "name": "Chilmari",
+              "nameBn": "চিলমারী"
+            },
+            {
+              "id": "BD55490018",
+              "code": "BD55490018",
+              "name": "Phulbari",
+              "nameBn": "ফুলবাড়ী"
+            },
+            {
+              "id": "BD55490052",
+              "code": "BD55490052",
+              "name": "Kurigram Sadar",
+              "nameBn": "কুড়িগ্রাম সদর"
+            },
+            {
+              "id": "BD55490061",
+              "code": "BD55490061",
+              "name": "Nageshwari",
+              "nameBn": "নাগেশ্বরী"
+            },
+            {
+              "id": "BD55490077",
+              "code": "BD55490077",
+              "name": "Rajarhat",
+              "nameBn": "রাজারহাট"
+            },
+            {
+              "id": "BD55490079",
+              "code": "BD55490079",
+              "name": "Roumari",
+              "nameBn": "রৌমারী"
+            },
+            {
+              "id": "BD55490094",
+              "code": "BD55490094",
+              "name": "Ulipur",
+              "nameBn": "উলিপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD5552",
+          "code": "BD5552",
+          "name": "Lalmonirhat",
+          "nameBn": "লালমনিরহাট",
+          "upazilas": [
+            {
+              "id": "BD55520002",
+              "code": "BD55520002",
+              "name": "Aditmari",
+              "nameBn": "আদিতমারী"
+            },
+            {
+              "id": "BD55520033",
+              "code": "BD55520033",
+              "name": "Hatibandha",
+              "nameBn": "হাতীবান্ধা"
+            },
+            {
+              "id": "BD55520039",
+              "code": "BD55520039",
+              "name": "Kaliganj",
+              "nameBn": "কালীগঞ্জ"
+            },
+            {
+              "id": "BD55520055",
+              "code": "BD55520055",
+              "name": "Lalmonirhat Sadar",
+              "nameBn": "লালমনিরহাট সদর"
+            },
+            {
+              "id": "BD55520070",
+              "code": "BD55520070",
+              "name": "Patgram",
+              "nameBn": "পাটগ্রাম"
+            }
+          ]
+        },
+        {
+          "id": "BD5573",
+          "code": "BD5573",
+          "name": "Nilphamari",
+          "nameBn": "নীলফামারী",
+          "upazilas": [
+            {
+              "id": "BD55730012",
+              "code": "BD55730012",
+              "name": "Dimla",
+              "nameBn": "ডিমলা"
+            },
+            {
+              "id": "BD55730015",
+              "code": "BD55730015",
+              "name": "Domar",
+              "nameBn": "ডোমার"
+            },
+            {
+              "id": "BD55730036",
+              "code": "BD55730036",
+              "name": "Jaldhaka",
+              "nameBn": "জলঢাকা"
+            },
+            {
+              "id": "BD55730045",
+              "code": "BD55730045",
+              "name": "Kishoreganj",
+              "nameBn": "কিশোরগঞ্জ"
+            },
+            {
+              "id": "BD55730064",
+              "code": "BD55730064",
+              "name": "Nilphamari Sadar",
+              "nameBn": "নীলফামারী সদর"
+            },
+            {
+              "id": "BD55730085",
+              "code": "BD55730085",
+              "name": "Saidpur",
+              "nameBn": "সৈয়দপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD5577",
+          "code": "BD5577",
+          "name": "Panchagarh",
+          "nameBn": "পঞ্চগড়",
+          "upazilas": [
+            {
+              "id": "BD55770004",
+              "code": "BD55770004",
+              "name": "Atowari",
+              "nameBn": "আটোয়ারী"
+            },
+            {
+              "id": "BD55770025",
+              "code": "BD55770025",
+              "name": "Boda",
+              "nameBn": "বোদা"
+            },
+            {
+              "id": "BD55770034",
+              "code": "BD55770034",
+              "name": "Debiganj",
+              "nameBn": "দেবীগঞ্জ"
+            },
+            {
+              "id": "BD55770073",
+              "code": "BD55770073",
+              "name": "Panchagarh Sadar",
+              "nameBn": "পঞ্চগড় সদর"
+            },
+            {
+              "id": "BD55770090",
+              "code": "BD55770090",
+              "name": "Tentulia",
+              "nameBn": "তেতুলিয়া"
+            }
+          ]
+        },
+        {
+          "id": "BD5585",
+          "code": "BD5585",
+          "name": "Rangpur",
+          "nameBn": "রংপুর",
+          "upazilas": [
+            {
+              "id": "BD55850003",
+              "code": "BD55850003",
+              "name": "Badarganj",
+              "nameBn": "বদরগঞ্জ"
+            },
+            {
+              "id": "BD55850027",
+              "code": "BD55850027",
+              "name": "Gangachara",
+              "nameBn": "গংগাচড়া"
+            },
+            {
+              "id": "BD55850042",
+              "code": "BD55850042",
+              "name": "Kaunia",
+              "nameBn": "কাউনিয়া"
+            },
+            {
+              "id": "BD55850049",
+              "code": "BD55850049",
+              "name": "Rangpur Sadar",
+              "nameBn": "রংপুর সদর"
+            },
+            {
+              "id": "BD55850058",
+              "code": "BD55850058",
+              "name": "Mithapukur",
+              "nameBn": "মিঠাপুকুর"
+            },
+            {
+              "id": "BD55850073",
+              "code": "BD55850073",
+              "name": "Pirgachha",
+              "nameBn": "পীরগাছা"
+            },
+            {
+              "id": "BD55850076",
+              "code": "BD55850076",
+              "name": "Pirganj",
+              "nameBn": "পীরগঞ্জ"
+            },
+            {
+              "id": "BD55850092",
+              "code": "BD55850092",
+              "name": "Taraganj",
+              "nameBn": "তারাগঞ্জ"
+            }
+          ]
+        },
+        {
+          "id": "BD5594",
+          "code": "BD5594",
+          "name": "Thakurgaon",
+          "nameBn": "ঠাকুরগাঁও",
+          "upazilas": [
+            {
+              "id": "BD55940008",
+              "code": "BD55940008",
+              "name": "Baliadangi",
+              "nameBn": "বালিয়াডাঙ্গী"
+            },
+            {
+              "id": "BD55940051",
+              "code": "BD55940051",
+              "name": "Haripur",
+              "nameBn": "হরিপুর"
+            },
+            {
+              "id": "BD55940082",
+              "code": "BD55940082",
+              "name": "Pirganj",
+              "nameBn": "পীরগঞ্জ"
+            },
+            {
+              "id": "BD55940086",
+              "code": "BD55940086",
+              "name": "Ranishankail",
+              "nameBn": "রাণীশংকৈল"
+            },
+            {
+              "id": "BD55940094",
+              "code": "BD55940094",
+              "name": "Thakurgaon Sadar",
+              "nameBn": "ঠাকুরগাঁও সদর"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BD60",
+      "code": "BD60",
+      "name": "Sylhet",
+      "nameBn": "সিলেট",
+      "districts": [
+        {
+          "id": "BD6036",
+          "code": "BD6036",
+          "name": "Habiganj",
+          "nameBn": "হবিগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD60360002",
+              "code": "BD60360002",
+              "name": "Ajmiriganj",
+              "nameBn": "আজমিরীগঞ্জ"
+            },
+            {
+              "id": "BD60360005",
+              "code": "BD60360005",
+              "name": "Bahubal",
+              "nameBn": "বাহুবল"
+            },
+            {
+              "id": "BD60360011",
+              "code": "BD60360011",
+              "name": "Baniachong",
+              "nameBn": "বানিয়াচং"
+            },
+            {
+              "id": "BD60360026",
+              "code": "BD60360026",
+              "name": "Chunarughat",
+              "nameBn": "চুনারুঘাট"
+            },
+            {
+              "id": "BD60360044",
+              "code": "BD60360044",
+              "name": "Habiganj Sadar",
+              "nameBn": "হবিগঞ্জ সদর"
+            },
+            {
+              "id": "BD60360068",
+              "code": "BD60360068",
+              "name": "Lakhai",
+              "nameBn": "লাখাই"
+            },
+            {
+              "id": "BD60360071",
+              "code": "BD60360071",
+              "name": "Madhabpur",
+              "nameBn": "মাধবপুর"
+            },
+            {
+              "id": "BD60360077",
+              "code": "BD60360077",
+              "name": "Nabiganj",
+              "nameBn": "নবীগঞ্জ"
+            },
+            {
+              "id": "BD60360087",
+              "code": "BD60360087",
+              "name": "Shayestaganj",
+              "nameBn": "শায়েস্তাগঞ্জ"
+            }
+          ]
+        },
+        {
+          "id": "BD6058",
+          "code": "BD6058",
+          "name": "Moulvibazar",
+          "nameBn": "মৌলভীবাজার",
+          "upazilas": [
+            {
+              "id": "BD60580014",
+              "code": "BD60580014",
+              "name": "Baralekha",
+              "nameBn": "বড়লেখা"
+            },
+            {
+              "id": "BD60580035",
+              "code": "BD60580035",
+              "name": "Juri",
+              "nameBn": "জুড়ী"
+            },
+            {
+              "id": "BD60580056",
+              "code": "BD60580056",
+              "name": "Kamalganj",
+              "nameBn": "কমলগঞ্জ"
+            },
+            {
+              "id": "BD60580065",
+              "code": "BD60580065",
+              "name": "Kulaura",
+              "nameBn": "কুলাউড়া"
+            },
+            {
+              "id": "BD60580074",
+              "code": "BD60580074",
+              "name": "Moulvibazar Sadar",
+              "nameBn": "মৌলভীবাজার সদর"
+            },
+            {
+              "id": "BD60580080",
+              "code": "BD60580080",
+              "name": "Rajnagar",
+              "nameBn": "রাজনগর"
+            },
+            {
+              "id": "BD60580083",
+              "code": "BD60580083",
+              "name": "Sreemangal",
+              "nameBn": "শ্রীমঙ্গল"
+            }
+          ]
+        },
+        {
+          "id": "BD6090",
+          "code": "BD6090",
+          "name": "Sunamganj",
+          "nameBn": "সুনামগঞ্জ",
+          "upazilas": [
+            {
+              "id": "BD60900018",
+              "code": "BD60900018",
+              "name": "Bishwambharpur",
+              "nameBn": "বিশ্বম্ভরপুর"
+            },
+            {
+              "id": "BD60900023",
+              "code": "BD60900023",
+              "name": "Chhatak",
+              "nameBn": "ছাতক"
+            },
+            {
+              "id": "BD60900029",
+              "code": "BD60900029",
+              "name": "Derai",
+              "nameBn": "দিরাই"
+            },
+            {
+              "id": "BD60900032",
+              "code": "BD60900032",
+              "name": "Dharmapasha",
+              "nameBn": "ধর্মপাশা"
+            },
+            {
+              "id": "BD60900033",
+              "code": "BD60900033",
+              "name": "Dowarabazar",
+              "nameBn": "দোয়ারাবাজার"
+            },
+            {
+              "id": "BD60900047",
+              "code": "BD60900047",
+              "name": "Jagannathpur",
+              "nameBn": "জগন্নাথপুর"
+            },
+            {
+              "id": "BD60900050",
+              "code": "BD60900050",
+              "name": "Jamalganj",
+              "nameBn": "জামালগঞ্জ"
+            },
+            {
+              "id": "BD60900063",
+              "code": "BD60900063",
+              "name": "Madhyanagar",
+              "nameBn": "মধ্যনগর"
+            },
+            {
+              "id": "BD60900086",
+              "code": "BD60900086",
+              "name": "Shalla",
+              "nameBn": "শাল্লা"
+            },
+            {
+              "id": "BD60900087",
+              "code": "BD60900087",
+              "name": "Shantiganj",
+              "nameBn": "শান্তিগঞ্জ"
+            },
+            {
+              "id": "BD60900089",
+              "code": "BD60900089",
+              "name": "Sunamganj Sadar",
+              "nameBn": "সুনামগঞ্জ সদর"
+            },
+            {
+              "id": "BD60900092",
+              "code": "BD60900092",
+              "name": "Tahirpur",
+              "nameBn": "তাহিরপুর"
+            }
+          ]
+        },
+        {
+          "id": "BD6091",
+          "code": "BD6091",
+          "name": "Sylhet",
+          "nameBn": "সিলেট",
+          "upazilas": [
+            {
+              "id": "BD60910008",
+              "code": "BD60910008",
+              "name": "Balaganj",
+              "nameBn": "বালাগঞ্জ"
+            },
+            {
+              "id": "BD60910017",
+              "code": "BD60910017",
+              "name": "Beanibazar",
+              "nameBn": "বিয়ানীবাজার"
+            },
+            {
+              "id": "BD60910020",
+              "code": "BD60910020",
+              "name": "Bishwanath",
+              "nameBn": "বিশ্বনাথ"
+            },
+            {
+              "id": "BD60910027",
+              "code": "BD60910027",
+              "name": "Companiganj",
+              "nameBn": "কোম্পানীগঞ্জ"
+            },
+            {
+              "id": "BD60910031",
+              "code": "BD60910031",
+              "name": "Dakkhin Surma",
+              "nameBn": "দক্ষিণ সুরমা"
+            },
+            {
+              "id": "BD60910035",
+              "code": "BD60910035",
+              "name": "Fenchuganj",
+              "nameBn": "ফেঞ্চুগঞ্জ"
+            },
+            {
+              "id": "BD60910038",
+              "code": "BD60910038",
+              "name": "Golapganj",
+              "nameBn": "গোলাপগঞ্জ"
+            },
+            {
+              "id": "BD60910041",
+              "code": "BD60910041",
+              "name": "Gowainghat",
+              "nameBn": "গোয়াইনঘাট"
+            },
+            {
+              "id": "BD60910053",
+              "code": "BD60910053",
+              "name": "Jaintapur",
+              "nameBn": "জৈন্তাপুর"
+            },
+            {
+              "id": "BD60910059",
+              "code": "BD60910059",
+              "name": "Kanaighat",
+              "nameBn": "কানাইঘাট"
+            },
+            {
+              "id": "BD60910060",
+              "code": "BD60910060",
+              "name": "Osmaninagar",
+              "nameBn": "ওসমানী নগর"
+            },
+            {
+              "id": "BD60910062",
+              "code": "BD60910062",
+              "name": "Sylhet Sadar",
+              "nameBn": "সিলেট সদর"
+            },
+            {
+              "id": "BD60910094",
+              "code": "BD60910094",
+              "name": "Zakiganj",
+              "nameBn": "জকিগঞ্জ"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
