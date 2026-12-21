@@ -12,6 +12,8 @@ import {
   AUTH_LABEL_CLASS,
 } from "./auth-page-shell";
 import LocationSelector from "@/features/location/location-selector";
+import AvatarUploadField from "@/features/uploads/avatar-upload-field";
+import { uploadRegistrationAvatar } from "@/features/uploads/avatar-upload-api";
 import { getAuthErrorMessage } from "./auth-errors";
 import {
   REGISTRATION_BLOOD_GROUPS,
@@ -36,6 +38,8 @@ export default function RegisterForm() {
   const router = useRouter();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [errors, setErrors] = useState<RegistrationErrors>({});
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionInFlight = useRef(false);
 
@@ -51,7 +55,7 @@ export default function RegisterForm() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (submissionInFlight.current) {
+    if (submissionInFlight.current || isUploadingAvatar) {
       return;
     }
 
@@ -75,6 +79,7 @@ export default function RegisterForm() {
         divisionCode: values.divisionCode,
         district: values.district,
         upazila: values.upazila,
+        ...(avatarUrl ? { image: avatarUrl } : {}),
       };
       const registrationResult =
         await authClient.signUp.email(registrationPayload);
@@ -226,6 +231,17 @@ export default function RegisterForm() {
           </div>
         </div>
 
+        <AvatarUploadField
+          disabled={isSubmitting}
+          helperText="Optional. JPEG, PNG, WebP, or GIF up to 2 MB."
+          id="register-avatar"
+          label="Profile photo"
+          onChange={setAvatarUrl}
+          onUploadingChange={setIsUploadingAvatar}
+          uploadFile={uploadRegistrationAvatar}
+          value={avatarUrl}
+        />
+
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label className={AUTH_LABEL_CLASS} htmlFor="register-blood-group">
@@ -284,7 +300,7 @@ export default function RegisterForm() {
 
       <button
         className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#142B4A] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-slate-950"
-        disabled={isSubmitting}
+        disabled={isSubmitting || isUploadingAvatar}
         type="submit"
       >
         {isSubmitting ? "Creating account…" : "Create account"}

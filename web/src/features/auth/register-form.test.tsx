@@ -22,7 +22,21 @@ const mocks = vi.hoisted(() => ({
   signUpEmail: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
+  uploadRegistrationAvatar: vi.fn(),
 }));
+
+const approvedAvatarUrl = "https://i.ibb.co/abc123/avatar.png";
+
+const makeAvatarFile = () =>
+  new File(
+    [
+      new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      ]),
+    ],
+    "avatar.png",
+    { type: "image/png" },
+  );
 
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
@@ -34,6 +48,16 @@ vi.mock("@/lib/auth-client", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace }),
+}));
+
+vi.mock("@/features/uploads/avatar-upload-api", () => ({
+  uploadRegistrationAvatar: mocks.uploadRegistrationAvatar,
+}));
+
+vi.mock("next/image", () => ({
+  default: ({ alt, src }: { alt: string; src: string }) => (
+    <span aria-label={alt} data-src={src} role="img" />
+  ),
 }));
 
 vi.mock("sonner", () => ({
@@ -88,7 +112,9 @@ describe("registration form", () => {
     mocks.signUpEmail.mockReset();
     mocks.toastError.mockReset();
     mocks.toastSuccess.mockReset();
+    mocks.uploadRegistrationAvatar.mockReset();
     mocks.signUpEmail.mockResolvedValue({ data: { user: {} }, error: null });
+    mocks.uploadRegistrationAvatar.mockResolvedValue(approvedAvatarUrl);
     mocks.getSession.mockResolvedValue({
       data: { session: {}, user: {} },
       error: null,
@@ -138,6 +164,96 @@ describe("registration form", () => {
       user: {},
     });
     expect(mocks.replace).toHaveBeenCalledWith("/dashboard/profile");
+  });
+
+  it("uploads an optional avatar and includes the approved image URL in registration", async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm />);
+
+    await user.upload(screen.getByLabelText("Profile photo"), makeAvatarFile());
+
+    await waitFor(() => {
+      expect(mocks.uploadRegistrationAvatar).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      (
+        await screen.findByRole("img", {
+          name: "Uploaded avatar preview",
+        })
+      ).getAttribute("data-src"),
+    ).toBe(approvedAvatarUrl);
+    expect(mocks.toastSuccess).toHaveBeenCalledWith(
+      "Avatar uploaded successfully.",
+    );
+
+    await fillRegistrationForm(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => {
+      expect(mocks.signUpEmail).toHaveBeenCalledTimes(1);
+    });
+    expect(mocks.signUpEmail.mock.calls[0]?.[0]).toMatchObject({
+      name: "Samira Hasan",
+      email: "samira@example.com",
+      image: approvedAvatarUrl,
+    });
+  });
+
+  it("keeps the avatar optional when its upload fails", async () => {
+    const user = userEvent.setup();
+    mocks.uploadRegistrationAvatar.mockRejectedValueOnce(
+      new Error("upload failed"),
+    );
+    render(<RegisterForm />);
+
+    await user.upload(screen.getByLabelText("Profile photo"), makeAvatarFile());
+
+    expect(
+      (await screen.findByRole("alert")).textContent,
+    ).toContain("Unable to upload your avatar. Please try again.");
+    expect(
+      screen.queryByRole("img", { name: "Uploaded avatar preview" }),
+    ).toBeNull();
+
+    await fillRegistrationForm(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => {
+      expect(mocks.signUpEmail).toHaveBeenCalledTimes(1);
+    });
+    const payload = mocks.signUpEmail.mock.calls[0]?.[0] as Record<
+      string,
+      unknown
+    >;
+    expect(Object.hasOwn(payload, "image")).toBe(false);
+    expect(mocks.replace).toHaveBeenCalledWith("/dashboard/profile");
+  });
+
+  it("disables registration while an avatar upload is pending", async () => {
+    const user = userEvent.setup();
+    let resolveUpload!: (value: string) => void;
+    mocks.uploadRegistrationAvatar.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveUpload = resolve;
+        }),
+    );
+    render(<RegisterForm />);
+
+    await user.upload(screen.getByLabelText("Profile photo"), makeAvatarFile());
+
+    const submit = screen.getByRole("button", {
+      name: "Create account",
+    }) as HTMLButtonElement;
+    await waitFor(() => {
+      expect(submit.disabled).toBe(true);
+    });
+
+    resolveUpload(approvedAvatarUrl);
+
+    await waitFor(() => {
+      expect(submit.disabled).toBe(false);
+    });
   });
 
   it("rejects missing required fields before making an API request", async () => {

@@ -10,6 +10,22 @@ import {
 } from "./user-profile-api";
 import { BANGLADESH_DIVISIONS } from "@/features/location/location-data";
 
+const approvedAvatarUrl = "https://i.ibb.co/abc123/avatar.png";
+
+const uploadMocks = vi.hoisted(() => ({
+  uploadOwnProfileAvatar: vi.fn(),
+}));
+
+vi.mock("@/features/uploads/avatar-upload-api", () => ({
+  uploadOwnProfileAvatar: uploadMocks.uploadOwnProfileAvatar,
+}));
+
+vi.mock("next/image", () => ({
+  default: ({ alt, src }: { alt: string; src: string }) => (
+    <span aria-label={alt} data-src={src} role="img" />
+  ),
+}));
+
 const dhakaDivision = BANGLADESH_DIVISIONS.find(
   (division) => division.name === "Dhaka",
 );
@@ -39,12 +55,28 @@ const profile: UserProfile = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
+const makeAvatarFile = () =>
+  new File(
+    [
+      new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      ]),
+    ],
+    "avatar.png",
+    { type: "image/png" },
+  );
+
 describe("user profile page", () => {
   beforeEach(() => {
     vi.mocked(getOwnUserProfile).mockResolvedValue(profile);
     vi.mocked(updateOwnUserProfile).mockResolvedValue({
       ...profile,
       name: "Samira Ahmed",
+    });
+    uploadMocks.uploadOwnProfileAvatar.mockReset();
+    uploadMocks.uploadOwnProfileAvatar.mockResolvedValue({
+      url: approvedAvatarUrl,
+      user: { ...profile, avatar: approvedAvatarUrl },
     });
   });
 
@@ -117,6 +149,103 @@ describe("user profile page", () => {
       await screen.findByText("Name cannot start or end with whitespace."),
     ).toBeTruthy();
     expect(updateOwnUserProfile).not.toHaveBeenCalled();
+  });
+
+  it("uploads an avatar, updates the displayed image, and preserves unsaved edits", async () => {
+    const user = userEvent.setup();
+    render(<UserProfilePage />);
+
+    const name = await screen.findByLabelText("Full name");
+    await user.clear(name);
+    await user.type(name, "Samira Ahmed");
+    await user.upload(
+      screen.getByLabelText("Profile photo"),
+      makeAvatarFile(),
+    );
+
+    await waitFor(() => {
+      expect(uploadMocks.uploadOwnProfileAvatar).toHaveBeenCalledTimes(1);
+    });
+    const avatar = await screen.findByRole("img", {
+      name: "Samira Hasan's avatar",
+    });
+    expect(avatar.getAttribute("data-src")).toBe(approvedAvatarUrl);
+    expect(
+      screen
+        .getByRole("img", { name: "Uploaded avatar preview" })
+        .getAttribute("data-src"),
+    ).toBe(approvedAvatarUrl);
+    expect((name as HTMLInputElement).value).toBe("Samira Ahmed");
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Save changes",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  it("disables profile saves while an avatar upload is pending", async () => {
+    const user = userEvent.setup();
+    let resolveUpload!: (value: {
+      url: string;
+      user: UserProfile;
+    }) => void;
+    uploadMocks.uploadOwnProfileAvatar.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveUpload = resolve;
+      }),
+    );
+    render(<UserProfilePage />);
+
+    const name = await screen.findByLabelText("Full name");
+    await user.clear(name);
+    await user.type(name, "Samira Ahmed");
+    await user.upload(
+      screen.getByLabelText("Profile photo"),
+      makeAvatarFile(),
+    );
+
+    const save = screen.getByRole("button", {
+      name: "Save changes",
+    }) as HTMLButtonElement;
+    await waitFor(() => {
+      expect(save.disabled).toBe(true);
+    });
+    expect(screen.getByRole("status").textContent).toContain(
+      "Uploading avatar…",
+    );
+
+    resolveUpload({
+      url: approvedAvatarUrl,
+      user: { ...profile, avatar: approvedAvatarUrl },
+    });
+
+    await waitFor(() => {
+      expect(save.disabled).toBe(false);
+    });
+  });
+
+  it("shows a safe avatar upload error and leaves the existing avatar unchanged", async () => {
+    const user = userEvent.setup();
+    uploadMocks.uploadOwnProfileAvatar.mockRejectedValueOnce(
+      new Error("private provider details"),
+    );
+    render(<UserProfilePage />);
+
+    await screen.findByLabelText("Full name");
+    await user.upload(
+      screen.getByLabelText("Profile photo"),
+      makeAvatarFile(),
+    );
+
+    const errors = await screen.findAllByText(
+      "Unable to upload your avatar. Please try again.",
+    );
+    expect(errors.length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("img", { name: "Samira Hasan's avatar" }),
+    ).toBeNull();
   });
 
   it("shows a profile loading error and allows retry", async () => {

@@ -247,4 +247,25 @@ describe("user profile API client", () => {
       message: "The server returned an invalid profile.",
     });
   });
+
+  it("rejects unapproved avatar URLs in profile responses", async () => {
+    for (const avatar of [
+      "https://evil.example/avatar.png",
+      "https://i.ibb.co/abc\\def/avatar.png",
+    ]) {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ token: "test-signed-jwt" }))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            success: true,
+            data: { user: { ...profile, avatar } },
+          }),
+        );
+
+      await expect(getOwnUserProfile()).rejects.toMatchObject({
+        status: 502,
+        message: "The server returned an invalid profile.",
+      });
+    }
+  });
 });

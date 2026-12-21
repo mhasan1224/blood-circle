@@ -1,4 +1,5 @@
 import { ApiClientError, requestApiData } from "@/lib/api-client";
+import { isApprovedAvatarUrl } from "@/lib/avatar-url";
 import {
   BLOOD_GROUPS,
   type AccountStatus,
@@ -14,6 +15,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isNullableString = (value: unknown): value is string | null =>
   value === null || typeof value === "string";
 
+const isNullableApprovedAvatarUrl = (value: unknown): value is string | null =>
+  value === null || isApprovedAvatarUrl(value);
+
 const isBloodGroup = (value: unknown): value is BloodGroup | null =>
   value === null ||
   (typeof value === "string" &&
@@ -25,13 +29,13 @@ const isUserRole = (value: unknown): value is UserRole =>
 const isAccountStatus = (value: unknown): value is AccountStatus =>
   value === "active" || value === "blocked";
 
-const parseUserProfile = (value: unknown): UserProfile => {
+export const parseUserProfile = (value: unknown): UserProfile => {
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
     typeof value.name !== "string" ||
     typeof value.email !== "string" ||
-    !isNullableString(value.avatar) ||
+    !isNullableApprovedAvatarUrl(value.avatar) ||
     !isBloodGroup(value.bloodGroup) ||
     !isNullableString(value.district) ||
     !isNullableString(value.upazila) ||

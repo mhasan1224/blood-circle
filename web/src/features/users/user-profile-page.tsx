@@ -12,6 +12,8 @@ import {
 
 import { ApiClientError } from "@/lib/api-client";
 import LocationSelector from "@/features/location/location-selector";
+import AvatarUploadField from "@/features/uploads/avatar-upload-field";
+import { uploadOwnProfileAvatar } from "@/features/uploads/avatar-upload-api";
 import {
   getOwnUserProfile,
   updateOwnUserProfile,
@@ -108,6 +110,7 @@ export default function UserProfilePage() {
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -155,7 +158,7 @@ export default function UserProfilePage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!profile || isSaving) {
+    if (!profile || isSaving || isUploadingAvatar) {
       return;
     }
 
@@ -191,6 +194,12 @@ export default function UserProfilePage() {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleAvatarUpload = async (file: File) => {
+    const result = await uploadOwnProfileAvatar(file);
+    setProfile(result.user);
+    return result.url;
   };
 
   const resetChanges = () => {
@@ -312,6 +321,21 @@ export default function UserProfilePage() {
                   noValidate
                   onSubmit={handleSubmit}
                 >
+                  <AvatarUploadField
+                    disabled={isSaving}
+                    helperText="JPEG, PNG, WebP, or GIF up to 2 MB. Avatar changes are saved automatically."
+                    id="profile-avatar"
+                    label="Profile photo"
+                    onChange={(url) =>
+                      setProfile((current) =>
+                        current ? { ...current, avatar: url } : current,
+                      )
+                    }
+                    onUploadingChange={setIsUploadingAvatar}
+                    uploadFile={handleAvatarUpload}
+                    value={profile.avatar}
+                  />
+
                   <div className="grid gap-6 sm:grid-cols-2">
                     <div>
                       <label className={LABEL_CLASS} htmlFor="profile-name">
@@ -425,7 +449,7 @@ export default function UserProfilePage() {
                   <div className="flex flex-col-reverse gap-3 border-t border-zinc-100 pt-6 dark:border-zinc-800 sm:flex-row sm:justify-end">
                     <button
                       className="inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-900"
-                      disabled={!hasChanges || isSaving}
+                      disabled={!hasChanges || isSaving || isUploadingAvatar}
                       onClick={resetChanges}
                       type="button"
                     >
@@ -433,7 +457,7 @@ export default function UserProfilePage() {
                     </button>
                     <button
                       className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-rose-700 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-zinc-900"
-                      disabled={!hasChanges || isSaving}
+                      disabled={!hasChanges || isSaving || isUploadingAvatar}
                       type="submit"
                     >
                       {isSaving ? (

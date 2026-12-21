@@ -20,6 +20,9 @@ type RequestOptions = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const isFormData = (value: unknown): value is FormData =>
+  typeof FormData !== "undefined" && value instanceof FormData;
+
 const readJson = async (response: Response): Promise<unknown> => {
   try {
     return await response.json();
@@ -147,7 +150,7 @@ export const requestApiData = async (
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !isFormData(options.body)) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -158,7 +161,11 @@ export const requestApiData = async (
       method: options.method ?? "GET",
       headers,
       body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
+        options.body === undefined
+          ? undefined
+          : isFormData(options.body)
+            ? options.body
+            : JSON.stringify(options.body),
       cache: "no-store",
       signal: options.signal,
     });

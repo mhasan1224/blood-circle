@@ -1,12 +1,4 @@
-export const getSafeAvatarUrl = (avatar: string | null) => {
-  if (!avatar) {
-    return null;
-  }
+import { isApprovedAvatarUrl } from "@/lib/avatar-url";
 
-  try {
-    const parsedUrl = new URL(avatar);
-    return parsedUrl.protocol === "https:" ? parsedUrl.toString() : null;
-  } catch {
-    return null;
-  }
-};
+export const getSafeAvatarUrl = (avatar: string | null) =>
+  isApprovedAvatarUrl(avatar) ? avatar : null;
