@@ -131,12 +131,14 @@ Required registration information:
 - Email.
 - Password.
 - Password confirmation.
-- Avatar upload.
+- Optional avatar upload.
 - Blood group.
 - District.
 - Upazila.
 
 Password confirmation is a validation field only. It must never be stored.
+When supplied, the avatar is uploaded before registration and its approved URL
+is included in the Better Auth registration request.
 
 ### 4.2 Registration Sequence
 

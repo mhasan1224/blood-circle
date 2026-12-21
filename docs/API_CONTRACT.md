@@ -7,7 +7,7 @@
 **Authentication:** Better Auth + JWT  
 **Database:** MongoDB Atlas + Mongoose  
 **Status:** Proposed API Specification  
-**Last Updated:** 19 December 2026
+**Last Updated:** 21 December 2026
 
 ---
 
@@ -209,11 +209,17 @@ Required information:
 - Name.
 - Email.
 - Password.
-- Avatar URL, if available; supplied values must be valid HTTPS URLs on the
-  exact `i.ibb.co` host, without credentials or a non-default port.
+- Optional avatar URL obtained from `POST /uploads/avatar`; supplied values
+  must be valid HTTPS URLs on the exact `i.ibb.co` host, without credentials or
+  a non-default port.
 - Blood group.
 - District.
 - Upazila.
+
+The web registration form uploads an optional avatar before submitting
+Better Auth registration and sends the approved URL in the optional `image`
+field. The backend revalidates the URL policy before storing it on the
+application profile.
 
 The web registration form also sends `divisionCode` as validation context.
 The backend verifies the division/district/upazila relationship against the
@@ -284,8 +290,8 @@ location values against the canonical shared location dataset and stores the
 dataset's canonical English names.
 
 The GET response may return `avatar` as a read-only profile field. The
-`avatar` field cannot be changed through PATCH `/users/me`; avatar updates
-must use the separate `/uploads/avatar` workflow.
+`avatar` field cannot be changed through PATCH `/users/me`; authenticated
+avatar updates must use `POST /users/me/avatar`, documented in Section 9.2.
 
 Immutable fields through this endpoint:
 
@@ -801,13 +807,77 @@ Statistics must be calculated from database records.
 
 ## 9. Upload APIs
 
-Base path:
-
-`/uploads`
-
-### 9.1 Upload Avatar
+### 9.1 Registration Avatar Upload
 
 **POST** `/uploads/avatar`
+
+Authentication: Not required
+
+Purpose:
+
+- Upload an optional avatar before account registration.
+- Keep the ImgBB API key on the backend.
+- Return only an approved hosted image URL for the registration request.
+
+Content type:
+
+`multipart/form-data`
+
+Field:
+
+`image`
+
+Requirements:
+
+- Accept only JPEG, PNG, WebP, or GIF images.
+- Validate the declared MIME type against the allowlist and check the file's
+  magic-byte signature. Image validation checks MIME type and magic-byte
+  signatures only; it does not perform full image decoding, re-encoding, or
+  malware scanning.
+- Enforce a maximum file size of 2 MB.
+- Use bounded in-memory multipart handling, a 30-second server request timeout,
+  a 15-second server header timeout, and a 15-second ImgBB provider timeout.
+- Upload through ImgBB using the server-side `IMGBB_API_KEY`.
+- Require every provider-returned URL to satisfy the exact HTTPS `i.ibb.co`
+  policy: no credentials, no non-default port, no backslashes, and no
+  whitespace or control characters.
+- Return safe errors without exposing API keys, provider internals, or
+  unapproved URLs.
+- Do not store a profile during this request. Registration submits the returned
+  URL as the optional Better Auth `image` field, which is revalidated before
+  profile synchronization.
+
+No application-level rate limiting is implemented for this public endpoint.
+Production deployment must add edge or API-gateway rate limiting, abuse
+monitoring, and ImgBB quota controls before exposing the endpoint publicly.
+Application-level rate limiting is not claimed as complete.
+
+Validation responses:
+
+- `400 VALIDATION_ERROR` for missing, malformed, unsupported, or spoofed files.
+- `413 VALIDATION_ERROR` for files larger than 2 MB.
+- `502 SERVICE_UNAVAILABLE` for provider/network/timeout failures or invalid
+  provider responses/URLs.
+- `503 SERVICE_UNAVAILABLE` when `IMGBB_API_KEY` is not configured.
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "Avatar uploaded successfully.",
+  "data": {
+    "url": "https://i.ibb.co/abc123/avatar.png"
+  }
+}
+```
+
+The example URL is illustrative only; the real URL must use the exact
+approved ImgBB host.
+
+### 9.2 Profile Avatar Upload
+
+**POST** `/users/me/avatar`
 
 Authentication: Required
 
@@ -821,11 +891,17 @@ Field:
 
 Requirements:
 
-- Validate file type.
-- Validate file size.
-- Upload through ImgBB.
-- Return an approved hosted image URL.
-- Never expose the ImgBB API key.
+- Apply the same MIME-type, magic-byte signature, 2 MB size, timeout, and
+  approved URL validation described in Section 9.1.
+- Derive the target user identity exclusively from the verified JWT. Ignore
+  client-supplied user or profile identifiers.
+- Enforce current account status and authentication through the existing
+  middleware.
+- Upload through ImgBB and persist the approved URL on the authenticated
+  application profile.
+- Return the safe application profile without exposing authentication
+  internals or sensitive fields.
+- Do not allow `avatar` updates through PATCH `/users/me`.
 
 Example response:
 
@@ -834,12 +910,32 @@ Example response:
   "success": true,
   "message": "Avatar uploaded successfully.",
   "data": {
-    "url": "https://example.com/avatar.jpg"
+    "url": "https://i.ibb.co/abc123/avatar.png",
+    "user": {
+      "id": "profile-document-id",
+      "name": "User Name",
+      "email": "user@example.com",
+      "avatar": "https://i.ibb.co/abc123/avatar.png",
+      "bloodGroup": "A+",
+      "district": "Gazipur",
+      "upazila": "Gazipur Sadar",
+      "role": "donor",
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
   }
 }
 ```
 
-The example URL is illustrative only.
+The example values are illustrative only.
+
+### 9.3 Upload Persistence Limitation
+
+ImgBB uploads and subsequent registration or database persistence are not
+transactional. A successful ImgBB upload may remain hosted on ImgBB if
+subsequent registration or database persistence fails. No automatic cleanup or
+reconciliation mechanism currently exists.
 
 ---
 
@@ -1089,7 +1185,8 @@ New error codes must be added to the central error-code definition and documente
 | All requests | No | No | Yes | Yes |
 | User management | No | No | No | Yes |
 | Dashboard summary | No | No | Yes | Yes |
-| Avatar upload | No | Yes | Yes | Yes |
+| Registration avatar upload | Yes | Yes | Yes | Yes |
+| Profile avatar upload | No | Yes | Yes | Yes |
 | Funding | No | Yes | Yes | Yes |
 | AI chatbot | No | Yes | Yes | Yes |
 

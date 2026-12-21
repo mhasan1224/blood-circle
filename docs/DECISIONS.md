@@ -285,7 +285,7 @@ Registration must collect:
 - Email.
 - Password.
 - Password confirmation.
-- Avatar.
+- Optional avatar upload.
 - Blood group.
 - District.
 - Upazila.

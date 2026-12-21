@@ -701,7 +701,7 @@ The application must support:
 - [x] JWT-protected API endpoints.
 - [x] Role-based authorization.
 - [x] User profile management for implemented name, blood-group, and location fields.
-- [ ] Avatar uploads.
+- [x] Avatar uploads.
 - [x] Donor search.
 - [x] Public pending request listing.
 - [x] Private donation request details.
@@ -728,10 +728,12 @@ The Stripe checkboxes describe the test-mode implementation and mock-backed
 tests only; they do not mean provider end-to-end delivery or production
 readiness has been verified.
 
-Pending implementation includes ImgBB avatar uploads and the Gemini chatbot.
-Unverified items include Stripe CLI test-mode webhook delivery and live or
-production payment processing. Other unchecked requirements are not asserted
-as complete.
+Pending implementation includes the Gemini chatbot.
+ImgBB avatar uploads have implementation and mock-backed automated tests only;
+live ImgBB credentials, provider delivery, and production abuse controls are not
+verified. Unverified items also include Stripe CLI test-mode webhook delivery
+and live or production payment processing. Other unchecked requirements are not
+asserted as complete.
 
 ---
 
@@ -875,13 +877,15 @@ implementations consistent, then integrate and verify them. Do not split work
 across multiple agents or require a backend-only phase before frontend work
 begins.
 
-The core authentication/profile, user management, donor search, donation
-request, dashboard analytics, and test-mode funding features are implemented.
-Remaining priorities are:
+The core authentication/profile, avatar upload, user management, donor search,
+donation request, dashboard analytics, and test-mode funding features are
+implemented. Remaining priorities are:
 
-1. Implement avatar upload through the backend and ImgBB.
-2. Implement the Gemini chatbot and its safety requirements.
-3. Verify test-mode Stripe webhook delivery end to end with the Stripe CLI.
+1. Implement the Gemini chatbot and its safety requirements.
+2. Verify test-mode Stripe webhook delivery end to end with the Stripe CLI.
+3. Verify ImgBB avatar delivery with dedicated live credentials and configure
+   production rate-limiting and abuse controls for the public registration
+   upload endpoint.
 4. Complete cross-feature end-to-end and deployment verification. Live payments
    remain disabled and unverified pending the production checks in Section 12.3.
 

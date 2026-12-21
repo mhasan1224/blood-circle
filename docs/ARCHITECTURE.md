@@ -707,10 +707,36 @@ in `DATABASE_DESIGN.md`.
 Flow:
 
 1.  Frontend submits an image through the application API.
-2.  Backend validates the file.
-3.  Backend communicates with ImgBB.
-4.  Backend returns the resulting image URL.
-5.  Application profile stores the approved URL.
+2.  Backend validates the declared MIME type, file magic-byte signature, and
+    2 MB size limit. Content validation is signature-only; it does not perform
+    full image decoding, re-encoding, or malware scanning.
+3.  Backend communicates with ImgBB using a server-side API key and a 15-second
+    provider timeout, with an `AbortController` fallback when
+    `AbortSignal.timeout` is unavailable.
+4.  Backend validates that the returned URL satisfies the exact HTTPS
+    `i.ibb.co` policy and returns the safe URL.
+5.  Registration submits the approved URL as the optional Better Auth `image`
+    field, or an authenticated profile upload persists the URL directly on the
+    application profile.
+
+Routes:
+
+- `POST /api/uploads/avatar` is public for pre-registration uploads and does
+  not persist a profile. Application-level rate limiting is not implemented;
+  production must provide edge/gateway rate limiting, abuse monitoring, and
+  ImgBB quota controls.
+- `POST /api/users/me/avatar` requires a verified JWT and persists the
+  approved URL only for the authenticated profile.
+
+ImgBB uploads and subsequent registration or database persistence are not
+transactional. A successful ImgBB upload may remain hosted on ImgBB if
+subsequent registration or database persistence fails. No automatic cleanup or
+reconciliation mechanism currently exists.
+
+Multer uses bounded in-memory storage for multipart parsing; uploads are not
+written to server disk. The HTTP server enforces a 30-second request timeout, a
+15-second header timeout, and a 5-second keep-alive timeout. Provider and
+validation errors must not expose the API key or provider internals.
 
 ### 12.2 Stripe
 
