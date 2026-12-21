@@ -193,6 +193,7 @@ test("rejects malformed avatar URLs", async () => {
     "not a URL",
     "https://i.ibb.co:invalid/avatar.png",
     "https://i.ibb.co\\avatar.png",
+    "https://i.ibb.co/abc\\def/avatar.png",
   ]) {
     await assert.rejects(
       () => validate({ ...validRegistration, image }),

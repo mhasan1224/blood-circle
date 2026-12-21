@@ -4,6 +4,7 @@ import test from "node:test";
 import UserProfile from "../../../src/modules/users/models/user-profile.model.js";
 import {
   getOwnUserProfile,
+  updateOwnUserAvatar,
   updateOwnUserProfile,
 } from "../../../src/modules/users/services/user-profile.service.js";
 import { AppError } from "../../../src/shared/errors/app-error.js";
@@ -153,6 +154,10 @@ test("does not expose database details from profile reads or updates", async (t)
   for (const operation of [
     getOwnUserProfile("auth-user-1"),
     updateOwnUserProfile("auth-user-1", { name: "Updated Donor" }),
+    updateOwnUserAvatar(
+      "auth-user-1",
+      "https://i.ibb.co/abc123/avatar.png",
+    ),
   ]) {
     await assert.rejects(operation, (error) => {
       assert.ok(error instanceof AppError);
@@ -162,4 +167,62 @@ test("does not expose database details from profile reads or updates", async (t)
       return true;
     });
   }
+});
+
+test("persists only an approved avatar URL for the authenticated profile", async (t) => {
+  const avatarUrl = "https://i.ibb.co/abc123/avatar.png";
+  const query = queryReturning({
+    ...profileFixture(),
+    avatar: avatarUrl,
+  });
+  const findOneAndUpdate = t.mock.method(
+    UserProfile,
+    "findOneAndUpdate",
+    () => query,
+  );
+
+  const profile = await updateOwnUserAvatar("auth-user-1", avatarUrl);
+
+  assert.deepEqual(findOneAndUpdate.mock.calls[0].arguments, [
+    { authUserId: "auth-user-1" },
+    { $set: { avatar: avatarUrl } },
+    { new: true, runValidators: true },
+  ]);
+  assert.equal(
+    query.selectedFields,
+    "_id name email avatar bloodGroup district upazila role status createdAt updatedAt",
+  );
+  assert.equal(profile.avatar, avatarUrl);
+  assert.equal(Object.hasOwn(profile, "authUserId"), false);
+});
+
+test("rejects unapproved avatar URLs without updating the profile", async (t) => {
+  const findOneAndUpdate = t.mock.method(
+    UserProfile,
+    "findOneAndUpdate",
+    () => queryReturning(profileFixture()),
+  );
+
+  for (const avatarUrl of [
+    "http://i.ibb.co/abc123/avatar.png",
+    "https://evil.example/abc123/avatar.png",
+    "https://sub.i.ibb.co/abc123/avatar.png",
+    "https://user:password@i.ibb.co/abc123/avatar.png",
+    "https://i.ibb.co:8443/abc123/avatar.png",
+    "https://i.ibb.co/abc\\def/avatar.png",
+    "https://i.ibb.co/abc123/avatar.png ",
+  ]) {
+    await assert.rejects(
+      updateOwnUserAvatar("auth-user-1", avatarUrl),
+      (error) => {
+        assert.ok(error instanceof AppError);
+        assert.equal(error.statusCode, 400);
+        assert.equal(error.code, ERROR_CODES.VALIDATION_ERROR);
+        assert.equal(error.message, "Avatar URL is invalid.");
+        return true;
+      },
+    );
+  }
+
+  assert.equal(findOneAndUpdate.mock.callCount(), 0);
 });

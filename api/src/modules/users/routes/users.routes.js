@@ -11,6 +11,8 @@ import {
   getMyProfile,
   updateMyProfile,
 } from "../controllers/user-profile.controller.js";
+import { uploadOwnProfileAvatar } from "../../uploads/controllers/avatar-upload.controller.js";
+import { handleAvatarUpload } from "../../uploads/validations/avatar-upload.validation.js";
 import { searchDonors } from "../controllers/donor-search.controller.js";
 import {
   validateAdminUserId,
@@ -55,5 +57,11 @@ usersRouter.patch(
 
 usersRouter.get("/me", authenticate, getMyProfile);
 usersRouter.patch("/me", authenticate, validateProfileUpdate, updateMyProfile);
+usersRouter.post(
+  "/me/avatar",
+  authenticate,
+  handleAvatarUpload,
+  uploadOwnProfileAvatar,
+);
 
 export default usersRouter;

@@ -3,6 +3,7 @@ import {
   connectDatabase,
   disconnectDatabase,
 } from "./config/database.js";
+import { configureServerTimeouts } from "./config/server-timeouts.js";
 
 let server;
 let isShuttingDown = false;
@@ -19,6 +20,8 @@ const startServer = async () => {
       console.log(`Environment: ${env.NODE_ENV}`);
       console.log(`Health check: ${env.SERVER_URL}/api/health`);
     });
+
+    configureServerTimeouts(server);
 
     server.on("error", (error) => {
       console.error("Server error:", error.message);

@@ -95,6 +95,7 @@ test("rejects invalid Better Auth image URLs before writing a profile", async (t
     "https://user:password@i.ibb.co/abc123/avatar.png",
     "https://@i.ibb.co/abc123/avatar.png",
     "https://i.ibb.co:8443/abc123/avatar.png",
+    "https://i.ibb.co/abc\\def/avatar.png",
     "malformed URL",
   ]) {
     await assert.rejects(

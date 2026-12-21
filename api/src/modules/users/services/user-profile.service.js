@@ -1,4 +1,5 @@
 import UserProfile from "../models/user-profile.model.js";
+import { isApprovedAvatarUrl } from "../avatar-url.js";
 
 import { AppError } from "../../../shared/errors/app-error.js";
 import { ERROR_CODES } from "../../../shared/errors/error-codes.js";
@@ -37,6 +38,33 @@ export const getOwnUserProfile = async (authUserId) => {
   } catch (error) {
     throw new AppError({
       message: "Unable to retrieve your profile.",
+      statusCode: 500,
+      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
+      cause: error,
+    });
+  }
+
+  if (!profile) {
+    throw profileNotFoundError();
+  }
+
+  return toSafeUserProfile(profile);
+};
+
+const saveOwnUserProfileUpdates = async (authUserId, updates) => {
+  let profile;
+
+  try {
+    profile = await UserProfile.findOneAndUpdate(
+      { authUserId },
+      { $set: updates },
+      { new: true, runValidators: true },
+    )
+      .select(SAFE_PROFILE_PROJECTION)
+      .lean();
+  } catch (error) {
+    throw new AppError({
+      message: "Unable to update your profile.",
       statusCode: 500,
       code: ERROR_CODES.INTERNAL_SERVER_ERROR,
       cause: error,
@@ -89,28 +117,17 @@ export const updateOwnUserProfile = async (authUserId, requestedUpdates) => {
     });
   }
 
-  let profile;
+  return saveOwnUserProfileUpdates(authUserId, updates);
+};
 
-  try {
-    profile = await UserProfile.findOneAndUpdate(
-      { authUserId },
-      { $set: updates },
-      { new: true, runValidators: true },
-    )
-      .select(SAFE_PROFILE_PROJECTION)
-      .lean();
-  } catch (error) {
+export const updateOwnUserAvatar = async (authUserId, avatarUrl) => {
+  if (!isApprovedAvatarUrl(avatarUrl)) {
     throw new AppError({
-      message: "Unable to update your profile.",
-      statusCode: 500,
-      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
-      cause: error,
+      message: "Avatar URL is invalid.",
+      statusCode: 400,
+      code: ERROR_CODES.VALIDATION_ERROR,
     });
   }
 
-  if (!profile) {
-    throw profileNotFoundError();
-  }
-
-  return toSafeUserProfile(profile);
+  return saveOwnUserProfileUpdates(authUserId, { avatar: avatarUrl });
 };

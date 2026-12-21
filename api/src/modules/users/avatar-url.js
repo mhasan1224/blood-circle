@@ -5,6 +5,7 @@ export const isApprovedAvatarUrl = (value) => {
     typeof value !== "string" ||
     value.length === 0 ||
     value !== value.trim() ||
+    value.includes("\\") ||
     /[\u0000-\u0020\u007f]/.test(value)
   ) {
     return false;
@@ -17,7 +18,6 @@ export const isApprovedAvatarUrl = (value) => {
     return (
       Boolean(authority) &&
       !authority.includes("@") &&
-      !authority.includes("\\") &&
       url.protocol === "https:" &&
       url.hostname === APPROVED_AVATAR_HOST &&
       url.port === "" &&

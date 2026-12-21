@@ -13,6 +13,7 @@ import healthRouter from "./modules/health/routes/health.routes.js";
 import analyticsRouter from "./modules/analytics/routes/analytics.routes.js";
 import fundingsRouter from "./modules/fundings/routes/fundings.routes.js";
 import usersRouter from "./modules/users/routes/users.routes.js";
+import uploadsRouter from "./modules/uploads/routes/uploads.routes.js";
 import donationRequestsRouter from "./modules/donation-requests/routes/donation-requests.routes.js";
 
 const app = express();
@@ -49,6 +50,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api/health", healthRouter);
 app.use("/api/analytics", analyticsRouter);
 app.use("/api/users", usersRouter);
+app.use("/api/uploads", uploadsRouter);
 app.use("/api/donation-requests", donationRequestsRouter);
 
 // Handle unknown routes
