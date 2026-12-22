@@ -71,6 +71,7 @@ test("GET controller identifies the owner from req.user and returns safe data", 
     "upazila",
     "role",
     "status",
+    "volunteerApplication",
     "createdAt",
     "updatedAt",
   ]);

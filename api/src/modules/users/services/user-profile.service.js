@@ -5,7 +5,13 @@ import { AppError } from "../../../shared/errors/app-error.js";
 import { ERROR_CODES } from "../../../shared/errors/error-codes.js";
 
 export const SAFE_PROFILE_PROJECTION =
-  "_id name email avatar bloodGroup district upazila role status createdAt updatedAt";
+  "_id name email avatar bloodGroup district upazila role status volunteerApplication.status volunteerApplication.submittedAt volunteerApplication.reviewedAt createdAt updatedAt";
+
+const toSafeVolunteerApplication = (volunteerApplication) => ({
+  status: volunteerApplication?.status ?? "not_applied",
+  submittedAt: volunteerApplication?.submittedAt ?? null,
+  reviewedAt: volunteerApplication?.reviewedAt ?? null,
+});
 
 export const toSafeUserProfile = (profile) => ({
   id: profile._id.toString(),
@@ -17,6 +23,9 @@ export const toSafeUserProfile = (profile) => ({
   upazila: profile.upazila,
   role: profile.role,
   status: profile.status,
+  volunteerApplication: toSafeVolunteerApplication(
+    profile.volunteerApplication,
+  ),
   createdAt: profile.createdAt,
   updatedAt: profile.updatedAt,
 });

@@ -3,6 +3,58 @@ import UserProfile from "../models/user-profile.model.js";
 import { isApprovedAvatarUrl } from "../avatar-url.js";
 import { getRegistrationProfileFields } from "../validations/registration.validation.js";
 
+const isGoogleOAuthContext = (context) =>
+  context?.path === "/callback/:id" && context?.params?.id === "google";
+
+const getNewProfileFields = (context) => {
+  if (context?.path === "/sign-up/email") {
+    return {
+      ...getRegistrationProfileFields(context),
+      isGoogleOAuth: false,
+    };
+  }
+
+  if (isGoogleOAuthContext(context)) {
+    return {
+      bloodGroup: null,
+      district: null,
+      upazila: null,
+      registrationRole: "donor",
+      isGoogleOAuth: true,
+    };
+  }
+
+  throw new Error("Registration context is missing or invalid.");
+};
+
+const createVolunteerApplication = (registrationRole) => {
+  if (registrationRole !== "volunteer") {
+    return {
+      status: "not_applied",
+      submittedAt: null,
+      reviewedAt: null,
+      reviewedByProfileId: null,
+      history: [],
+    };
+  }
+
+  const submittedAt = new Date();
+
+  return {
+    status: "pending",
+    submittedAt,
+    reviewedAt: null,
+    reviewedByProfileId: null,
+    history: [
+      {
+        status: "pending",
+        at: submittedAt,
+        actorProfileId: null,
+      },
+    ],
+  };
+};
+
 /**
  * Creates an application profile for a Better Auth user.
  * Existing profiles are preserved to avoid overwriting
@@ -25,11 +77,20 @@ export const syncUserProfile = async (authUser, context) => {
   const authUserId = authUser.id.trim();
   const name = authUser.name.trim();
   const email = authUser.email.trim().toLowerCase();
-  const avatar = authUser.image ?? null;
-  const registrationFields = getRegistrationProfileFields(context);
+  const newProfileFields = getNewProfileFields(context);
+  const avatar = newProfileFields.isGoogleOAuth
+    ? null
+    : authUser.image ?? null;
 
   if (!authUserId || !name || !email) {
     throw new Error("Required Better Auth user fields are missing.");
+  }
+
+  if (
+    newProfileFields.isGoogleOAuth &&
+    (authUser.emailVerified !== true || !email)
+  ) {
+    throw new Error("Google account email must be verified.");
   }
 
   if (avatar !== null && !isApprovedAvatarUrl(avatar)) {
@@ -45,11 +106,14 @@ export const syncUserProfile = async (authUser, context) => {
           name,
           email,
           avatar,
-          bloodGroup: registrationFields.bloodGroup,
-          district: registrationFields.district,
-          upazila: registrationFields.upazila,
+          bloodGroup: newProfileFields.bloodGroup,
+          district: newProfileFields.district,
+          upazila: newProfileFields.upazila,
           role: "donor",
           status: "active",
+          volunteerApplication: createVolunteerApplication(
+            newProfileFields.registrationRole,
+          ),
         },
       },
       {

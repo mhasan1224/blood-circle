@@ -204,9 +204,17 @@ test("HTTP integration: an admin can promote a donor through the role endpoint",
     ...profileFixture("donor"),
     _id: "0123456789abcdef01234567",
     role: "volunteer",
+    volunteerApplication: {
+      status: "approved",
+      submittedAt: new Date("2026-01-03T00:00:00.000Z"),
+      reviewedAt: new Date("2026-01-04T00:00:00.000Z"),
+      history: [],
+    },
   };
-  t.mock.method(UserProfile, "findOneAndUpdate", () =>
-    queryReturning(updatedProfile),
+  const findOneAndUpdate = t.mock.method(
+    UserProfile,
+    "findOneAndUpdate",
+    () => queryReturning(updatedProfile),
   );
   const info = t.mock.method(console, "info");
   const token = await createToken("authenticated-user");
@@ -218,6 +226,16 @@ test("HTTP integration: an admin can promote a donor through the role endpoint",
 
   assert.equal(response.status, 200);
   assert.equal(response.body.data.user.role, "volunteer");
+  assert.equal(
+    response.body.data.user.volunteerApplication.status,
+    "approved",
+  );
+  assert.deepEqual(findOneAndUpdate.mock.calls[0].arguments[0], {
+    _id: "0123456789abcdef01234567",
+    role: "donor",
+    "volunteerApplication.status": "pending",
+    status: "active",
+  });
   assert.equal(info.mock.calls[0].arguments[0].event, "user.role.promoted");
 });
 

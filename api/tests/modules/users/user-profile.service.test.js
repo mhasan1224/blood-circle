@@ -51,7 +51,9 @@ test("retrieves and serializes only the authenticated user's safe profile", asyn
   assert.deepEqual(findOne.mock.calls[0].arguments, [
     { authUserId: "auth-user-1" },
   ]);
-  assert.equal(query.selectedFields, "_id name email avatar bloodGroup district upazila role status createdAt updatedAt");
+  const expectedProjection =
+    "_id name email avatar bloodGroup district upazila role status volunteerApplication.status volunteerApplication.submittedAt volunteerApplication.reviewedAt createdAt updatedAt";
+  assert.equal(query.selectedFields, expectedProjection);
   assert.deepEqual(profile, {
     id: "profile-document-id",
     name: "Donor One",
@@ -62,6 +64,11 @@ test("retrieves and serializes only the authenticated user's safe profile", asyn
     upazila: "Dhamrai",
     role: "donor",
     status: "active",
+    volunteerApplication: {
+      status: "not_applied",
+      submittedAt: null,
+      reviewedAt: null,
+    },
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-02T00:00:00.000Z"),
   });
@@ -110,7 +117,7 @@ test("updates only allowlisted fields for the authenticated user's authUserId", 
     },
     { new: true, runValidators: true },
   ]);
-  assert.equal(query.selectedFields, "_id name email avatar bloodGroup district upazila role status createdAt updatedAt");
+  assert.equal(query.selectedFields, "_id name email avatar bloodGroup district upazila role status volunteerApplication.status volunteerApplication.submittedAt volunteerApplication.reviewedAt createdAt updatedAt");
   assert.equal(profile.id, "profile-document-id");
   assert.equal(Object.hasOwn(profile, "passwordHash"), false);
 });
@@ -190,7 +197,7 @@ test("persists only an approved avatar URL for the authenticated profile", async
   ]);
   assert.equal(
     query.selectedFields,
-    "_id name email avatar bloodGroup district upazila role status createdAt updatedAt",
+    "_id name email avatar bloodGroup district upazila role status volunteerApplication.status volunteerApplication.submittedAt volunteerApplication.reviewedAt createdAt updatedAt",
   );
   assert.equal(profile.avatar, avatarUrl);
   assert.equal(Object.hasOwn(profile, "authUserId"), false);

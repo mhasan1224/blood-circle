@@ -115,6 +115,13 @@ test("HTTP integration: successful registration synchronizes the application pro
     upazila: validRegistration.upazila,
     role: "donor",
     status: "active",
+    volunteerApplication: {
+      status: "not_applied",
+      submittedAt: null,
+      reviewedAt: null,
+      reviewedByProfileId: null,
+      history: [],
+    },
   });
 });
 

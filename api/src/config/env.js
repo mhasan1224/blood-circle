@@ -65,6 +65,24 @@ const envSchema = z
       .default(99_999_999),
 
     GEMINI_API_KEY: optionalSecret,
+    GEMINI_MODEL: z.preprocess(
+      (value) => {
+        if (typeof value !== "string") return value;
+
+        const trimmedValue = value.trim();
+        return trimmedValue === "" ? undefined : trimmedValue;
+      },
+      z
+        .string()
+        .regex(
+          /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
+          "GEMINI_MODEL must be a valid Gemini model ID.",
+        )
+        .default("gemini-3.8-flash"),
+    ),
+
+    GOOGLE_CLIENT_ID: optionalSecret,
+    GOOGLE_CLIENT_SECRET: optionalSecret,
   })
   .superRefine((config, context) => {
     if (config.STRIPE_MIN_AMOUNT_MINOR > config.STRIPE_MAX_AMOUNT_MINOR) {
@@ -73,6 +91,24 @@ const envSchema = z
         path: ["STRIPE_MAX_AMOUNT_MINOR"],
         message:
           "STRIPE_MAX_AMOUNT_MINOR must be at least STRIPE_MIN_AMOUNT_MINOR.",
+      });
+    }
+
+    if (!config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET) {
+      context.addIssue({
+        code: "custom",
+        path: ["GOOGLE_CLIENT_ID"],
+        message:
+          "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together.",
+      });
+    }
+
+    if (config.GOOGLE_CLIENT_ID && !config.GOOGLE_CLIENT_SECRET) {
+      context.addIssue({
+        code: "custom",
+        path: ["GOOGLE_CLIENT_SECRET"],
+        message:
+          "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together.",
       });
     }
 

@@ -45,6 +45,13 @@ test("maps registration fields to an allowlisted profile with server defaults", 
         upazila: "Dhamrai",
         role: "donor",
         status: "active",
+        volunteerApplication: {
+          status: "not_applied",
+          submittedAt: null,
+          reviewedAt: null,
+          reviewedByProfileId: null,
+          history: [],
+        },
       },
     },
     {
@@ -53,6 +60,96 @@ test("maps registration fields to an allowlisted profile with server defaults", 
       setDefaultsOnInsert: true,
     },
   ]);
+});
+
+test("stores a pending volunteer application when registering as a volunteer", async (t) => {
+  const updateOne = t.mock.method(UserProfile, "updateOne", async () => ({}));
+
+  await syncUserProfile(
+    authUser,
+    registrationContext({ registrationRole: "volunteer" }),
+  );
+
+  const { $setOnInsert: fields } = updateOne.mock.calls[0].arguments[1];
+  assert.equal(fields.role, "donor");
+  assert.equal(fields.volunteerApplication.status, "pending");
+  assert.ok(fields.volunteerApplication.submittedAt instanceof Date);
+  assert.equal(fields.volunteerApplication.reviewedAt, null);
+  assert.equal(fields.volunteerApplication.reviewedByProfileId, null);
+  assert.equal(fields.volunteerApplication.history.length, 1);
+  assert.equal(fields.volunteerApplication.history[0].status, "pending");
+  assert.equal(fields.volunteerApplication.history[0].actorProfileId, null);
+  assert.ok(fields.volunteerApplication.history[0].at instanceof Date);
+});
+
+test("maps a Google OAuth create to safe donor defaults without storing provider images", async (t) => {
+  const updateOne = t.mock.method(UserProfile, "updateOne", async () => ({}));
+
+  await syncUserProfile(
+    {
+      id: "google-user-id",
+      name: "Google Donor",
+      email: "Google.Donor@Example.com",
+      emailVerified: true,
+      image: "https://lh3.googleusercontent.com/a/photo",
+    },
+    { path: "/callback/:id", params: { id: "google" }, body: {} },
+  );
+
+  const { $setOnInsert: fields } = updateOne.mock.calls[0].arguments[1];
+  assert.deepEqual(fields, {
+    authUserId: "google-user-id",
+    name: "Google Donor",
+    email: "google.donor@example.com",
+    avatar: null,
+    bloodGroup: null,
+    district: null,
+    upazila: null,
+    role: "donor",
+    status: "active",
+    volunteerApplication: {
+      status: "not_applied",
+      submittedAt: null,
+      reviewedAt: null,
+      reviewedByProfileId: null,
+      history: [],
+    },
+  });
+});
+
+test("rejects Google profile creation when the provider email is not verified", async (t) => {
+  const updateOne = t.mock.method(UserProfile, "updateOne", async () => ({}));
+
+  for (const emailVerified of [false, undefined, null, "true"]) {
+    await assert.rejects(
+      syncUserProfile(
+        {
+          id: "google-user-id",
+          name: "Google Donor",
+          email: "google.donor@example.com",
+          emailVerified,
+        },
+        { path: "/callback/:id", params: { id: "google" }, body: {} },
+      ),
+      /Google account email must be verified\./,
+    );
+  }
+
+  assert.equal(updateOne.mock.callCount(), 0);
+});
+
+test("rejects other OAuth callback contexts", async (t) => {
+  const updateOne = t.mock.method(UserProfile, "updateOne", async () => ({}));
+
+  await assert.rejects(
+    syncUserProfile(authUser, {
+      path: "/callback/:id",
+      params: { id: "github" },
+      body: {},
+    }),
+    /Registration context is missing or invalid\./,
+  );
+  assert.equal(updateOne.mock.callCount(), 0);
 });
 
 test("never includes credentials, sessions, or tokens in the profile write", async (t) => {
@@ -175,6 +272,13 @@ test("repeated and concurrent synchronization preserves the existing profile", a
     upazila: "Dhamrai",
     role: "donor",
     status: "active",
+    volunteerApplication: {
+      status: "not_applied",
+      submittedAt: null,
+      reviewedAt: null,
+      reviewedByProfileId: null,
+      history: [],
+    },
   });
   for (const call of updateOne.mock.calls) {
     assert.deepEqual(Object.keys(call.arguments[1]), ["$setOnInsert"]);

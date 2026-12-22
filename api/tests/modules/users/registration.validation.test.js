@@ -156,6 +156,21 @@ test("rejects unsupported blood groups", async () => {
   );
 });
 
+test("accepts donor and volunteer registration metadata roles only", async () => {
+  for (const registrationRole of ["donor", "volunteer"]) {
+    await assert.doesNotReject(() =>
+      validate({ ...validRegistration, registrationRole }),
+    );
+  }
+
+  for (const registrationRole of ["admin", "moderator", "", null, 1]) {
+    await assert.rejects(
+      () => validate({ ...validRegistration, registrationRole }),
+      APIError,
+    );
+  }
+});
+
 test("rejects client-controlled role, status, and unknown fields", async () => {
   for (const extraField of [
     { role: "admin" },

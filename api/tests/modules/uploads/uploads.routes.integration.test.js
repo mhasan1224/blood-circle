@@ -282,7 +282,7 @@ test("HTTP integration: authenticated profile avatar upload persists to the JWT 
   ]);
   assert.equal(
     updateQuery.selectedFields,
-    "_id name email avatar bloodGroup district upazila role status createdAt updatedAt",
+    "_id name email avatar bloodGroup district upazila role status volunteerApplication.status volunteerApplication.submittedAt volunteerApplication.reviewedAt createdAt updatedAt",
   );
 });
 

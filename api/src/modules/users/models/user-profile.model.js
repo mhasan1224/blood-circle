@@ -17,6 +17,76 @@ const USER_ROLES = ["donor", "volunteer", "admin"];
 
 const ACCOUNT_STATUSES = ["active", "blocked"];
 
+export const VOLUNTEER_APPLICATION_STATUSES = [
+  "not_applied",
+  "pending",
+  "approved",
+  "rejected",
+];
+
+const VOLUNTEER_APPLICATION_HISTORY_STATUSES = [
+  "pending",
+  "approved",
+  "rejected",
+];
+
+const volunteerApplicationHistorySchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: VOLUNTEER_APPLICATION_HISTORY_STATUSES,
+      required: true,
+    },
+    at: {
+      type: Date,
+      required: true,
+    },
+    actorProfileId: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+  },
+  { _id: false },
+);
+
+const volunteerApplicationSchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: VOLUNTEER_APPLICATION_STATUSES,
+      default: "not_applied",
+      required: true,
+    },
+    submittedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewedByProfileId: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    history: {
+      type: [volunteerApplicationHistorySchema],
+      default: [],
+    },
+  },
+  { _id: false },
+);
+
+const createDefaultVolunteerApplication = () => ({
+  status: "not_applied",
+  submittedAt: null,
+  reviewedAt: null,
+  reviewedByProfileId: null,
+  history: [],
+});
+
 const userProfileSchema = new mongoose.Schema(
   {
     authUserId: {
@@ -84,6 +154,11 @@ const userProfileSchema = new mongoose.Schema(
       default: "active",
       required: true,
     },
+
+    volunteerApplication: {
+      type: volunteerApplicationSchema,
+      default: createDefaultVolunteerApplication,
+    },
   },
   {
     timestamps: true,
@@ -95,6 +170,7 @@ const userProfileSchema = new mongoose.Schema(
 userProfileSchema.index({ role: 1 });
 userProfileSchema.index({ status: 1 });
 userProfileSchema.index({ bloodGroup: 1, district: 1, upazila: 1 });
+userProfileSchema.index({ "volunteerApplication.status": 1, updatedAt: -1 });
 
 const UserProfile =
   mongoose.models.UserProfile ||

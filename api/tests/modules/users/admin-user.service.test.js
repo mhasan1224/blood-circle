@@ -34,6 +34,7 @@ const adminFixture = () => ({
   id: "admin-auth-user",
   profileId: "fedcba987654321001234567",
   role: "admin",
+  status: "active",
 });
 
 const listQueryReturning = (result) => ({
@@ -74,6 +75,7 @@ test("declares role and status indexes for admin user filtering", () => {
 
   assert.ok(indexes.some((fields) => fields.role === 1));
   assert.ok(indexes.some((fields) => fields.status === 1));
+  assert.ok(indexes.some((fields) => fields["volunteerApplication.status"] === 1));
 });
 
 test("lists filtered users with pagination and safe profile serialization", async (t) => {
@@ -125,9 +127,15 @@ test("lists filtered users with pagination and safe profile serialization", asyn
     "upazila",
     "role",
     "status",
+    "volunteerApplication",
     "createdAt",
     "updatedAt",
   ]);
+  assert.deepEqual(result.users[0].volunteerApplication, {
+    status: "not_applied",
+    submittedAt: null,
+    reviewedAt: null,
+  });
   assert.equal(Object.hasOwn(result.users[0], "authUserId"), false);
   assert.equal(Object.hasOwn(result.users[0], "passwordHash"), false);
   assert.equal(Object.hasOwn(result.users[0], "session"), false);
@@ -270,9 +278,17 @@ test("prevents an admin from blocking their own account with an uppercase profil
   assert.equal(findOneAndUpdate.mock.calls.length, 0);
 });
 
-test("promotes a donor using an atomic role transition", async (t) => {
+test("approves a donor with a pending volunteer application through the role service", async (t) => {
   const query = singleQueryReturning(
-    profileFixture({ role: "volunteer" }),
+    profileFixture({
+      role: "volunteer",
+      volunteerApplication: {
+        status: "approved",
+        submittedAt: new Date("2026-01-03T00:00:00.000Z"),
+        reviewedAt: new Date("2026-01-04T00:00:00.000Z"),
+        history: [],
+      },
+    }),
   );
   const findOneAndUpdate = t.mock.method(
     UserProfile,
@@ -288,12 +304,51 @@ test("promotes a donor using an atomic role transition", async (t) => {
 
   assert.deepEqual(findOneAndUpdate.mock.calls[0].arguments[0], {
     _id: "0123456789abcdef01234567",
-    role: { $in: ["donor"] },
+    role: "donor",
+    "volunteerApplication.status": "pending",
+    status: "active",
   });
-  assert.deepEqual(findOneAndUpdate.mock.calls[0].arguments[1], {
-    $set: { role: "volunteer" },
-  });
+  const update = findOneAndUpdate.mock.calls[0].arguments[1];
+  assert.deepEqual(Object.keys(update.$set).sort(), [
+    "role",
+    "volunteerApplication.reviewedAt",
+    "volunteerApplication.reviewedByProfileId",
+    "volunteerApplication.status",
+  ]);
+  assert.equal(update.$set.role, "volunteer");
+  assert.equal(update.$set["volunteerApplication.status"], "approved");
+  assert.equal(
+    update.$set["volunteerApplication.reviewedByProfileId"],
+    adminFixture().profileId,
+  );
+  assert.ok(update.$set["volunteerApplication.reviewedAt"] instanceof Date);
+  assert.equal(update.$push["volunteerApplication.history"].status, "approved");
   assert.equal(result.role, "volunteer");
+  assert.equal(result.volunteerApplication.status, "approved");
+});
+
+test("rejects volunteer promotion without a pending application and explains why", async (t) => {
+  t.mock.method(UserProfile, "findOneAndUpdate", () =>
+    singleQueryReturning(null),
+  );
+  t.mock.method(UserProfile, "findById", () =>
+    singleQueryReturning(profileFixture({ role: "donor" })),
+  );
+
+  await assert.rejects(
+    promoteUserRole(
+      adminFixture(),
+      "0123456789abcdef01234567",
+      "volunteer",
+    ),
+    (error) => {
+      assert.ok(error instanceof AppError);
+      assert.equal(error.statusCode, 409);
+      assert.equal(error.code, ERROR_CODES.CONFLICT);
+      assert.match(error.message, /pending volunteer application/i);
+      return true;
+    },
+  );
 });
 
 test("promotes donors or volunteers to admin", async (t) => {

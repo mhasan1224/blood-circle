@@ -3,6 +3,7 @@ import {
   SAFE_PROFILE_PROJECTION,
   toSafeUserProfile,
 } from "./user-profile.service.js";
+import { reviewVolunteerApplication } from "./volunteer-application.service.js";
 
 import { AppError } from "../../../shared/errors/app-error.js";
 import { ERROR_CODES } from "../../../shared/errors/error-codes.js";
@@ -37,7 +38,12 @@ const internalError = (message, cause) =>
   });
 
 const requireAdmin = (user) => {
-  if (!user || user.role !== "admin") {
+  if (
+    !user ||
+    user.role !== "admin" ||
+    user.status !== "active" ||
+    !user.profileId
+  ) {
     throw forbidden();
   }
 };
@@ -142,12 +148,11 @@ export const promoteUserRole = async (admin, profileId, role) => {
     throw forbidden();
   }
 
-  const sourceRoles =
-    role === "volunteer"
-      ? ["donor"]
-      : role === "admin"
-        ? ["donor", "volunteer"]
-        : [];
+  if (role === "volunteer") {
+    return reviewVolunteerApplication(admin, profileId, "approve");
+  }
+
+  const sourceRoles = role === "admin" ? ["donor", "volunteer"] : [];
 
   if (sourceRoles.length === 0) {
     throw conflict("Only donor and volunteer promotions are supported.");
@@ -176,7 +181,7 @@ export const promoteUserRole = async (admin, profileId, role) => {
 
     throw conflict(
       role === "volunteer"
-        ? "Only donors can be promoted to volunteer."
+        ? "Only donors with a pending volunteer application can be approved."
         : "Only donors or volunteers can be promoted to admin.",
     );
   });

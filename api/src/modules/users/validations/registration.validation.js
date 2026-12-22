@@ -39,6 +39,7 @@ const registrationSchema = z
     divisionCode: z.string().min(1).max(100).optional(),
     district: locationValueSchema,
     upazila: locationValueSchema,
+    registrationRole: z.enum(["donor", "volunteer"]).default("donor"),
     callbackURL: z.string().optional(),
     rememberMe: z.boolean().optional(),
   })
@@ -86,6 +87,7 @@ export const getRegistrationProfileFields = (context) => {
     bloodGroup,
     district: location.data.district,
     upazila: location.data.upazila,
+    registrationRole: result.data.registrationRole,
   };
 };
 

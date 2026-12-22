@@ -8,6 +8,11 @@ import {
   updateManagedUserStatus,
 } from "../controllers/admin-user.controller.js";
 import {
+  listVolunteerApplications,
+  reviewManagedVolunteerApplication,
+  submitVolunteerApplication,
+} from "../controllers/volunteer-application.controller.js";
+import {
   getMyProfile,
   updateMyProfile,
 } from "../controllers/user-profile.controller.js";
@@ -22,6 +27,12 @@ import {
 } from "../validations/admin-user.validation.js";
 import { validateDonorSearchQuery } from "../validations/donor-search.validation.js";
 import { validateProfileUpdate } from "../validations/user-profile.validation.js";
+import {
+  validateAdminVolunteerApplicationListQuery,
+  validateVolunteerApplicationBody,
+  validateVolunteerApplicationId,
+  validateVolunteerApplicationReview,
+} from "../validations/volunteer-application.validation.js";
 
 const usersRouter = Router();
 
@@ -55,8 +66,30 @@ usersRouter.patch(
   promoteManagedUserRole,
 );
 
+usersRouter.get(
+  "/volunteer-applications",
+  authenticate,
+  requireRole("admin"),
+  validateAdminVolunteerApplicationListQuery,
+  listVolunteerApplications,
+);
+usersRouter.patch(
+  "/volunteer-applications/:id/review",
+  authenticate,
+  requireRole("admin"),
+  validateVolunteerApplicationId,
+  validateVolunteerApplicationReview,
+  reviewManagedVolunteerApplication,
+);
+
 usersRouter.get("/me", authenticate, getMyProfile);
 usersRouter.patch("/me", authenticate, validateProfileUpdate, updateMyProfile);
+usersRouter.post(
+  "/me/volunteer-application",
+  authenticate,
+  validateVolunteerApplicationBody,
+  submitVolunteerApplication,
+);
 usersRouter.post(
   "/me/avatar",
   authenticate,
