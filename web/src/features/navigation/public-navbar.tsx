@@ -9,8 +9,9 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 
+import ThemedToaster from "@/components/themed-toaster";
 import { getOwnUserProfile } from "@/features/users/user-profile-api";
 import type { UserProfile } from "@/features/users/user-profile-types";
 import { authClient } from "@/lib/auth-client";
@@ -577,7 +578,7 @@ export default function PublicNavbar() {
           Profile details are unavailable; showing your session initials.
         </span>
       ) : null}
-      <Toaster position="top-right" richColors theme="system" />
+      <ThemedToaster />
     </>
   );
 }

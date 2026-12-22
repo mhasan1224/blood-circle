@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 
+import ThemedToaster from "@/components/themed-toaster";
 import PublicNavbar from "@/features/navigation/public-navbar";
 import { getOwnUserProfile } from "@/features/users/user-profile-api";
 import { authClient } from "@/lib/auth-client";
@@ -422,7 +423,7 @@ export default function FundingPage({
 
   return (
     <>
-      <Toaster position="top-right" richColors theme="system" />
+      <ThemedToaster />
       {showNavbar ? <PublicNavbar /> : null}
       <main className="min-h-screen bg-[#F4F7FA] px-4 py-10 text-slate-950 dark:bg-slate-950 dark:text-slate-50 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-5xl">

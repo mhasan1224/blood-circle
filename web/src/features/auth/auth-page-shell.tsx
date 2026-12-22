@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Toaster } from "sonner";
+
+import ThemedToaster from "@/components/themed-toaster";
 
 export const AUTH_FIELD_CLASS =
   "mt-2 h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-950 shadow-sm outline-none transition placeholder:text-slate-400 focus-visible:border-[#E84D5B] focus-visible:ring-2 focus-visible:ring-[#E84D5B]/25 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
@@ -28,7 +29,7 @@ export default function AuthPageShell({
 }) {
   return (
     <>
-      <Toaster position="top-right" richColors theme="system" />
+      <ThemedToaster />
       <main className="min-h-screen bg-[#F4F7FA] text-slate-950 dark:bg-slate-950 dark:text-slate-50">
         <div className="mx-auto grid min-h-screen w-full max-w-[1600px] grid-cols-1 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
           <section className="order-2 flex items-center justify-center px-5 py-10 sm:px-8 lg:order-1 lg:px-12 lg:py-14 xl:px-20">

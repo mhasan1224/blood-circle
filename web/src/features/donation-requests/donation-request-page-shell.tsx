@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Toaster } from "sonner";
+
+import ThemedToaster from "@/components/themed-toaster";
 
 export default function DonationRequestPageShell({
   children,
@@ -16,7 +17,7 @@ export default function DonationRequestPageShell({
 }) {
   return (
     <>
-      <Toaster position="top-right" richColors theme="system" />
+      <ThemedToaster />
       <main className="min-h-screen bg-[#F4F7FA] px-4 py-8 text-slate-950 dark:bg-slate-950 dark:text-slate-50 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-6xl">
           <header className="mb-8 border-b border-slate-200 pb-6 dark:border-slate-800">
