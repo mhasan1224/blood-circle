@@ -23,6 +23,9 @@ pnpm-debug.log*
 
 # Testing and coverage
 coverage/
+web/test-results/
+web/playwright-report/
+web/blob-report/
 
 # Operating system
 .DS_Store
