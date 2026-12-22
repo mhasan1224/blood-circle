@@ -15,6 +15,7 @@ import fundingsRouter from "./modules/fundings/routes/fundings.routes.js";
 import usersRouter from "./modules/users/routes/users.routes.js";
 import uploadsRouter from "./modules/uploads/routes/uploads.routes.js";
 import donationRequestsRouter from "./modules/donation-requests/routes/donation-requests.routes.js";
+import aiRouter from "./modules/ai/routes/ai.routes.js";
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use("/api/analytics", analyticsRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/donation-requests", donationRequestsRouter);
+app.use("/api/ai", aiRouter);
 
 // Handle unknown routes
 app.use(notFoundMiddleware);
