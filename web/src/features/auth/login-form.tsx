@@ -118,8 +118,8 @@ export default function LoginForm() {
   };
 
   return (
-    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
-      <fieldset className="space-y-5" disabled={isBusy}>
+    <form className="space-y-3" noValidate onSubmit={handleSubmit}>
+      <fieldset className="space-y-3" disabled={isBusy}>
         <div>
           <label className={AUTH_LABEL_CLASS} htmlFor="login-email">
             Email address
@@ -179,7 +179,7 @@ export default function LoginForm() {
       </fieldset>
 
       <button
-        className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#142B4A] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-slate-950"
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#142B4A] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-slate-950 lg:min-h-10"
         disabled={isBusy}
         type="submit"
       >
@@ -194,7 +194,7 @@ export default function LoginForm() {
         onClick={() => void handleGoogleSignIn()}
       />
 
-      <p className="text-center text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-center text-sm leading-5 text-slate-600 dark:text-slate-300">
         New to Blood Circle?{" "}
         <Link
           className="font-semibold text-[#142B4A] underline decoration-[#E84D5B] underline-offset-4 hover:text-[#B93645] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:text-white"

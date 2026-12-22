@@ -158,7 +158,7 @@ export default function RegisterForm() {
   };
 
   return (
-    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+    <form className="space-y-2.5" noValidate onSubmit={handleSubmit}>
       <GoogleAuthButton
         disabled={isBusy || isUploadingAvatar}
         isPending={isGoogleSubmitting}
@@ -167,8 +167,11 @@ export default function RegisterForm() {
 
       <AuthOrDivider />
 
-      <fieldset className="space-y-5" disabled={isBusy}>
-        <div>
+      <fieldset
+        className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2"
+        disabled={isBusy}
+      >
+        <div className="min-w-0">
           <label className={AUTH_LABEL_CLASS} htmlFor="register-name">
             Full name
           </label>
@@ -191,7 +194,7 @@ export default function RegisterForm() {
           ) : null}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label className={AUTH_LABEL_CLASS} htmlFor="register-email">
             Email address
           </label>
@@ -219,14 +222,14 @@ export default function RegisterForm() {
               ? "register-role-error"
               : "register-role-helper"
           }
-          className="rounded-lg border border-slate-200 p-4 dark:border-slate-700"
+          className="min-w-0 rounded-lg border border-slate-200 p-2 dark:border-slate-700 sm:col-span-2"
         >
-          <legend className={AUTH_LABEL_CLASS}>
+          <legend className={`${AUTH_LABEL_CLASS} px-1`}>
             I want to register as
           </legend>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-1 grid gap-2 sm:grid-cols-2">
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#E84D5B] ${
+              className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#E84D5B] ${
                 values.registrationRole === "donor"
                   ? "border-[#142B4A] bg-slate-50 dark:border-slate-400 dark:bg-slate-900"
                   : "border-slate-200 dark:border-slate-700"
@@ -247,14 +250,14 @@ export default function RegisterForm() {
                 <span className="block text-sm font-semibold text-slate-900 dark:text-white">
                   Donor
                 </span>
-                <span className="mt-1 block text-xs leading-5 text-slate-600 dark:text-slate-300">
+                <span className="mt-0.5 block text-xs leading-4 text-slate-600 dark:text-slate-300">
                   Donate blood and respond to donation requests.
                 </span>
               </span>
             </label>
 
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#E84D5B] ${
+              className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#E84D5B] ${
                 values.registrationRole === "volunteer"
                   ? "border-[#142B4A] bg-slate-50 dark:border-slate-400 dark:bg-slate-900"
                   : "border-slate-200 dark:border-slate-700"
@@ -274,14 +277,14 @@ export default function RegisterForm() {
                 <span className="block text-sm font-semibold text-slate-900 dark:text-white">
                   Volunteer
                 </span>
-                <span className="mt-1 block text-xs leading-5 text-slate-600 dark:text-slate-300">
-                  Apply to help manage donation requests after admin approval.
+                <span className="mt-0.5 block text-xs leading-4 text-slate-600 dark:text-slate-300">
+                  Help manage donation requests once approved.
                 </span>
               </span>
             </label>
           </div>
           <p
-            className="mt-3 text-xs leading-5 text-slate-600 dark:text-slate-300"
+            className="mt-1 text-[11px] leading-4 text-slate-600 dark:text-slate-300 sm:text-xs"
             id="register-role-helper"
           >
             Volunteer accounts start with donor access and a pending volunteer
@@ -294,71 +297,101 @@ export default function RegisterForm() {
           ) : null}
         </fieldset>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label className={AUTH_LABEL_CLASS} htmlFor="register-password">
-              Password
-            </label>
-            <input
-              aria-describedby={
-                errors.password ? "register-password-error" : undefined
-              }
-              aria-invalid={Boolean(errors.password)}
-              autoComplete="new-password"
-              className={AUTH_FIELD_CLASS}
-              id="register-password"
-              maxLength={128}
-              minLength={8}
-              onChange={(event) => updateValue("password", event.target.value)}
-              required
-              type="password"
-              value={values.password}
-            />
-            {errors.password ? (
-              <p className={AUTH_ERROR_CLASS} id="register-password-error">
-                {errors.password}
-              </p>
-            ) : null}
-          </div>
+        <div className="min-w-0">
+          <label className={AUTH_LABEL_CLASS} htmlFor="register-password">
+            Password
+          </label>
+          <input
+            aria-describedby={
+              errors.password ? "register-password-error" : undefined
+            }
+            aria-invalid={Boolean(errors.password)}
+            autoComplete="new-password"
+            className={AUTH_FIELD_CLASS}
+            id="register-password"
+            maxLength={128}
+            minLength={8}
+            onChange={(event) => updateValue("password", event.target.value)}
+            required
+            type="password"
+            value={values.password}
+          />
+          {errors.password ? (
+            <p className={AUTH_ERROR_CLASS} id="register-password-error">
+              {errors.password}
+            </p>
+          ) : null}
+        </div>
 
-          <div>
-            <label
-              className={AUTH_LABEL_CLASS}
-              htmlFor="register-confirm-password"
+        <div className="min-w-0">
+          <label
+            className={AUTH_LABEL_CLASS}
+            htmlFor="register-confirm-password"
+          >
+            Confirm password
+          </label>
+          <input
+            aria-describedby={
+              errors.confirmPassword
+                ? "register-confirm-password-error"
+                : undefined
+            }
+            aria-invalid={Boolean(errors.confirmPassword)}
+            autoComplete="new-password"
+            className={AUTH_FIELD_CLASS}
+            id="register-confirm-password"
+            onChange={(event) =>
+              updateValue("confirmPassword", event.target.value)
+            }
+            required
+            type="password"
+            value={values.confirmPassword}
+          />
+          {errors.confirmPassword ? (
+            <p
+              className={AUTH_ERROR_CLASS}
+              id="register-confirm-password-error"
             >
-              Confirm password
-            </label>
-            <input
-              aria-describedby={
-                errors.confirmPassword
-                  ? "register-confirm-password-error"
-                  : undefined
-              }
-              aria-invalid={Boolean(errors.confirmPassword)}
-              autoComplete="new-password"
-              className={AUTH_FIELD_CLASS}
-              id="register-confirm-password"
-              onChange={(event) =>
-                updateValue("confirmPassword", event.target.value)
-              }
-              required
-              type="password"
-              value={values.confirmPassword}
-            />
-            {errors.confirmPassword ? (
-              <p
-                className={AUTH_ERROR_CLASS}
-                id="register-confirm-password-error"
-              >
-                {errors.confirmPassword}
-              </p>
-            ) : null}
-          </div>
+              {errors.confirmPassword}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="min-w-0">
+          <label className={AUTH_LABEL_CLASS} htmlFor="register-blood-group">
+            Blood group
+          </label>
+          <select
+            aria-describedby={
+              errors.bloodGroup ? "register-blood-group-error" : undefined
+            }
+            aria-invalid={Boolean(errors.bloodGroup)}
+            className={AUTH_FIELD_CLASS}
+            id="register-blood-group"
+            onChange={(event) =>
+              updateValue("bloodGroup", event.target.value)
+            }
+            required
+            value={values.bloodGroup}
+          >
+            <option value="">Select a group</option>
+            {REGISTRATION_BLOOD_GROUPS.map((bloodGroup) => (
+              <option key={bloodGroup} value={bloodGroup}>
+                {bloodGroup}
+              </option>
+            ))}
+          </select>
+          {errors.bloodGroup ? (
+            <p className={AUTH_ERROR_CLASS} id="register-blood-group-error">
+              {errors.bloodGroup}
+            </p>
+          ) : null}
         </div>
 
         <AvatarUploadField
+          compact
           disabled={isBusy}
-          helperText="Optional. JPEG, PNG, WebP, or GIF up to 2 MB."
+          helperText="Optional. JPEG, PNG, WebP, GIF, max 2 MB."
           id="register-avatar"
           label="Profile photo"
           onChange={setAvatarUrl}
@@ -367,71 +400,41 @@ export default function RegisterForm() {
           value={avatarUrl}
         />
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label className={AUTH_LABEL_CLASS} htmlFor="register-blood-group">
-              Blood group
-            </label>
-            <select
-              aria-describedby={
-                errors.bloodGroup ? "register-blood-group-error" : undefined
-              }
-              aria-invalid={Boolean(errors.bloodGroup)}
-              className={AUTH_FIELD_CLASS}
-              id="register-blood-group"
-              onChange={(event) =>
-                updateValue("bloodGroup", event.target.value)
-              }
-              required
-              value={values.bloodGroup}
-            >
-              <option value="">Select a group</option>
-              {REGISTRATION_BLOOD_GROUPS.map((bloodGroup) => (
-                <option key={bloodGroup} value={bloodGroup}>
-                  {bloodGroup}
-                </option>
-              ))}
-            </select>
-            {errors.bloodGroup ? (
-              <p className={AUTH_ERROR_CLASS} id="register-blood-group-error">
-                {errors.bloodGroup}
-              </p>
-            ) : null}
-          </div>
+        <div className="min-w-0 sm:col-span-2">
+          <LocationSelector
+            compact
+            district={values.district}
+            divisionCode={values.divisionCode}
+            errorClassName={AUTH_ERROR_CLASS}
+            errors={errors}
+            idPrefix="register"
+            labelClassName={AUTH_LABEL_CLASS}
+            onDistrictChange={(value) => {
+              updateValue("district", value);
+              updateValue("upazila", "");
+            }}
+            onDivisionChange={(value) => {
+              updateValue("divisionCode", value);
+              updateValue("district", "");
+              updateValue("upazila", "");
+            }}
+            onUpazilaChange={(value) => updateValue("upazila", value)}
+            required
+            selectClassName={AUTH_FIELD_CLASS}
+            upazila={values.upazila}
+          />
         </div>
-
-        <LocationSelector
-          district={values.district}
-          divisionCode={values.divisionCode}
-          errorClassName={AUTH_ERROR_CLASS}
-          errors={errors}
-          idPrefix="register"
-          labelClassName={AUTH_LABEL_CLASS}
-          onDistrictChange={(value) => {
-            updateValue("district", value);
-            updateValue("upazila", "");
-          }}
-          onDivisionChange={(value) => {
-            updateValue("divisionCode", value);
-            updateValue("district", "");
-            updateValue("upazila", "");
-          }}
-          onUpazilaChange={(value) => updateValue("upazila", value)}
-          required
-          selectClassName={AUTH_FIELD_CLASS}
-          upazila={values.upazila}
-        />
       </fieldset>
 
       <button
-        className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#142B4A] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-slate-950"
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#142B4A] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-slate-950 lg:min-h-10"
         disabled={isBusy || isUploadingAvatar}
         type="submit"
       >
         {isSubmitting ? "Creating account…" : "Create account"}
       </button>
 
-      <p className="text-center text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-center text-sm leading-5 text-slate-600 dark:text-slate-300">
         Already have an account?{" "}
         <Link
           className="font-semibold text-[#142B4A] underline decoration-[#E84D5B] underline-offset-4 hover:text-[#B93645] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] dark:text-white"

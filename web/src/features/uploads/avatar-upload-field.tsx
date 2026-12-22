@@ -21,6 +21,7 @@ type AvatarUploadFieldProps = {
   onUploadingChange?: (isUploading: boolean) => void;
   disabled?: boolean;
   previewAlt?: string;
+  compact?: boolean;
 };
 
 const getUploadErrorMessage = (error: unknown) =>
@@ -38,6 +39,7 @@ export default function AvatarUploadField({
   onUploadingChange,
   disabled = false,
   previewAlt = "Uploaded avatar preview",
+  compact = false,
 }: AvatarUploadFieldProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,18 +114,28 @@ export default function AvatarUploadField({
   const approvedPreviewUrl = isApprovedAvatarUrl(value) ? value : null;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-center text-[11px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+    <div className={compact ? "min-w-0" : "space-y-3"}>
+      <div
+        className={
+          compact
+            ? "flex items-center gap-3"
+            : "flex flex-col gap-4 sm:flex-row sm:items-start"
+        }
+      >
+        <div
+          className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-center font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 ${
+            compact ? "h-12 w-12 text-[9px]" : "h-20 w-20 text-[11px]"
+          }`}
+        >
           {approvedPreviewUrl ? (
             <Image
               alt={previewAlt}
               className="h-full w-full object-cover"
-              height={80}
+              height={compact ? 48 : 80}
               referrerPolicy="no-referrer"
               src={approvedPreviewUrl}
               unoptimized
-              width={80}
+              width={compact ? 48 : 80}
             />
           ) : (
             <span aria-hidden="true">No photo</span>
@@ -132,7 +144,9 @@ export default function AvatarUploadField({
 
         <div className="min-w-0 flex-1">
           <label
-            className="text-sm font-medium text-slate-800 dark:text-slate-200"
+            className={`text-sm font-medium text-slate-800 dark:text-slate-200 ${
+              compact ? "block" : ""
+            }`}
             htmlFor={id}
           >
             {label}
@@ -142,7 +156,11 @@ export default function AvatarUploadField({
             aria-busy={isUploading || undefined}
             aria-describedby={describedBy}
             aria-invalid={Boolean(error)}
-            className="mt-2 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-700 shadow-sm file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:border-r file:border-slate-200 file:bg-slate-50 file:px-3 file:text-sm file:font-medium file:text-[#142B4A] hover:file:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:file:border-slate-700 dark:file:bg-slate-900 dark:file:text-slate-100 dark:hover:file:bg-slate-800 dark:focus-visible:ring-offset-slate-950"
+            className={`block w-full min-w-0 cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-700 shadow-sm file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-slate-200 file:bg-slate-50 file:px-3 file:text-sm file:font-medium file:text-[#142B4A] hover:file:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:file:border-slate-700 dark:file:bg-slate-900 dark:file:text-slate-100 dark:hover:file:bg-slate-800 dark:focus-visible:ring-offset-slate-950 ${
+              compact
+                ? "mt-1 h-11 file:h-11 lg:h-10 lg:file:h-10"
+                : "mt-2 min-h-11 file:min-h-11"
+            }`}
             disabled={disabled || isUploading}
             id={id}
             name="avatar"
@@ -150,7 +168,9 @@ export default function AvatarUploadField({
             type="file"
           />
           <p
-            className="mt-1.5 text-xs text-slate-500 dark:text-slate-400"
+            className={`text-xs text-slate-500 dark:text-slate-400 ${
+              compact ? "mt-1" : "mt-1.5"
+            }`}
             id={`${id}-help`}
           >
             {helperText}

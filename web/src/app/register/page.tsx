@@ -13,6 +13,7 @@ export default function RegisterPage() {
     <AuthPageShell
       description="Create an account and keep your donor details ready to share."
       title="Join Blood Circle"
+      variant="register"
     >
       <RegisterForm />
     </AuthPageShell>

@@ -20,6 +20,7 @@ type LocationSelectorProps = {
   labelClassName: string;
   selectClassName: string;
   errorClassName: string;
+  compact?: boolean;
   onDivisionChange: (value: string) => void;
   onDistrictChange: (value: string) => void;
   onUpazilaChange: (value: string) => void;
@@ -38,6 +39,7 @@ export default function LocationSelector({
   labelClassName,
   selectClassName,
   errorClassName,
+  compact = false,
   onDivisionChange,
   onDistrictChange,
   onUpazilaChange,
@@ -61,7 +63,13 @@ export default function LocationSelector({
     ) : null;
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div
+      className={
+        compact
+          ? "grid gap-x-4 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3"
+          : "grid gap-5 sm:grid-cols-2"
+      }
+    >
       <div>
         <label className={labelClassName} htmlFor={`${idPrefix}-division`}>
           Division
@@ -120,7 +128,11 @@ export default function LocationSelector({
         {renderError("district", `${idPrefix}-district-error`)}
       </div>
 
-      <div className="sm:col-span-2">
+      <div
+        className={
+          compact ? "lg:col-span-2 xl:col-span-1" : "sm:col-span-2"
+        }
+      >
         <label className={labelClassName} htmlFor={`${idPrefix}-upazila`}>
           Upazila
         </label>
