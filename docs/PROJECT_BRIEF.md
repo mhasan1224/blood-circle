@@ -13,7 +13,7 @@
 
 Blood Circle is a blood donation platform designed to connect blood donors with people who need blood.
 
-The platform enables users to register as donors, search for potential donors, create blood donation requests, respond to donation requests, and manage donation activities.
+The platform enables users to register with email/password or optional Google OAuth, search for potential donors, create blood donation requests, respond to donation requests, apply for volunteer access, and manage donation activities through role-based dashboards.
 
 It also provides administrative capabilities for managing users and donation requests.
 
@@ -116,7 +116,7 @@ An admin can:
 - View and manage all users.
 - Filter users by account status.
 - Block and unblock users.
-- Promote donors to volunteers.
+- Promote donors to volunteers by approving pending volunteer applications.
 - Promote donors or volunteers to admins.
 - View and manage all donation requests.
 - Perform authorized administrative operations.
@@ -139,6 +139,7 @@ The registration form must collect:
 | Blood Group | One of eight supported groups |
 | District | Required |
 | Upazila | Required |
+| Registration role | Required radio: Donor (default) or Volunteer only |
 
 Supported blood groups:
 
@@ -156,16 +157,28 @@ Registration rules:
 - Email must be unique.
 - Password must satisfy authentication policy.
 - Password confirmation must match.
-- Default application role must be `donor`.
+- Default application role must be `donor`, including for volunteer
+  registration intent; volunteer intent creates a pending volunteer
+  application that requires Admin approval before any volunteer privileges.
 - Default account status must be `active`.
-- Users cannot select their own privileged role.
+- Users cannot select `admin` or assign themselves privileged roles.
+- `registrationRole` is validated request metadata (`donor` or `volunteer`
+  only); the backend rejects other values.
 - Password confirmation must never be stored.
-- Email verification is not required by the assignment.
-- Social login is not required.
+- Email verification is not required for email/password registration.
+- Optional Google OAuth is available on both the registration and login pages,
+  requires verified provider emails, uses safe explicit account linking, and
+  defaults new accounts to donor/not-applied without a Volunteer Application.
+- Email/password authentication must keep working when Google credentials are
+  not configured.
+- Volunteer applications support `not_applied`, `pending`, `approved`, and
+  `rejected` states, preserve complete history across reapplication, and only
+  an active Admin may approve or reject.
 
 ### 4.2 Login
 
-Users must be able to log in using email and password.
+Users must be able to log in using email and password. When configured,
+Google OAuth is also available from the login page.
 
 Authentication must be managed by Better Auth.
 
@@ -601,6 +614,31 @@ The Gemini API key must remain on the backend.
 
 The backend must handle provider errors and apply appropriate request limits.
 
+### 13.3 Implemented Scope
+
+- Protected `POST /api/ai/chat` for active `donor`, `volunteer`, and `admin`
+  profiles; blocked accounts and unauthenticated requests are rejected.
+- Strict validation of `message` (1–1,000 characters) and optional `history`
+  (at most 6 completed messages, `user` or `assistant` role, 1–2,000
+  characters per item).
+- Backend Gemini REST `generateContent` integration with native `fetch`, the
+  server-side `GEMINI_API_KEY`, optional validated `GEMINI_MODEL` defaulting
+  to `gemini-3.8-flash`, and a 15-second timeout.
+- Server-controlled education-only instruction, fixed medical disclaimer on
+  every reply, fixed safe fallback for provider safety blocks, and sanitized
+  provider errors that never expose secrets or provider details.
+- Process-local fixed-window limit of 10 requests per authenticated user per
+  60 seconds with `Retry-After` on `429`. It is bounded in memory but does not
+  coordinate across multiple API instances or serverless workers.
+- No chat persistence. Bounded history is held in frontend React memory only
+  and sent to the backend for conversational context.
+- Protected frontend page `/dashboard/chatbot` with a `Donation assistant`
+  dashboard link for every role, persistent medical disclaimer, plain-text
+  reply rendering, Sonner error toasts, Framer Motion with reduced-motion
+  support, and loading, empty, error, retry, and new-conversation states.
+- Automated backend and frontend tests use mocked Gemini responses and do not
+  depend on live provider availability.
+
 ---
 
 ## 14. Image Upload
@@ -717,7 +755,7 @@ The application must support:
 - [x] Funding history.
 - [x] Stripe Test Mode integration.
 - [x] Stripe webhook verification.
-- [ ] Gemini chatbot.
+- [x] Gemini chatbot (implementation and mock-backed automated tests; live provider verification not yet asserted).
 - [ ] Responsive public website.
 - [ ] Responsive dashboards.
 - [x] USD-only contribution processing.
@@ -728,7 +766,8 @@ The Stripe checkboxes describe the test-mode implementation and mock-backed
 tests only; they do not mean provider end-to-end delivery or production
 readiness has been verified.
 
-Pending implementation includes the Gemini chatbot.
+The Gemini chatbot has implementation and mock-backed automated tests only;
+live Gemini responses with configured credentials are not yet verified.
 ImgBB avatar uploads have implementation and mock-backed automated tests only;
 live ImgBB credentials, provider delivery, and production abuse controls are not
 verified. Unverified items also include Stripe CLI test-mode webhook delivery
@@ -854,9 +893,10 @@ Blood Circle is considered assignment-ready when:
 
 ### AI Chatbot
 
-- [ ] General blood donation questions receive useful responses.
-- [ ] Medical limitations are clearly communicated.
-- [ ] API secrets remain private.
+- [x] Backend chat endpoint and frontend chatbot are covered by mock-backed automated tests.
+- [ ] Live general blood donation responses from Gemini are verified end to end; a live smoke attempt encountered an upstream `503 UNAVAILABLE` high-demand response and a retry timed out waiting for upstream headers.
+- [x] Medical limitations are clearly communicated through the server-controlled instruction, fixed per-reply disclaimer, persistent page disclaimer, and safe fallback for provider safety blocks.
+- [x] API secrets remain private in tests; the Gemini API key stays server-side and is sent only in the `x-goog-api-key` header.
 
 ### Quality
 
@@ -878,10 +918,13 @@ across multiple agents or require a backend-only phase before frontend work
 begins.
 
 The core authentication/profile, avatar upload, user management, donor search,
-donation request, dashboard analytics, and test-mode funding features are
-implemented. Remaining priorities are:
+donation request, dashboard analytics, test-mode funding, and Gemini chatbot
+features are implemented. Remaining priorities are:
 
-1. Implement the Gemini chatbot and its safety requirements.
+1. Verify live Gemini responses with the configured key when the upstream model
+   is available (implementation and mock-backed tests are complete), and move
+   AI rate limiting to shared infrastructure before multi-instance production
+   deployment.
 2. Verify test-mode Stripe webhook delivery end to end with the Stripe CLI.
 3. Verify ImgBB avatar delivery with dedicated live credentials and configure
    production rate-limiting and abuse controls for the public registration

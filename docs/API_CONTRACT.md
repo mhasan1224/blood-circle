@@ -215,6 +215,9 @@ Required information:
 - Blood group.
 - District.
 - Upazila.
+- Optional `registrationRole`: `donor` (default) or `volunteer`. This is a
+  validated registration-intent field, never a privilege assignment. The
+  backend rejects any other value, including `admin`.
 
 The web registration form uploads an optional avatar before submitting
 Better Auth registration and sends the approved URL in the optional `image`
@@ -227,7 +230,12 @@ canonical shared location dataset. `divisionCode` is not persisted in the
 application profile; legacy callers may omit it when the district and upazila
 resolve to a valid hierarchy.
 
-The registration flow must ensure application profile creation.
+The registration flow must ensure application profile creation. Both donor
+and volunteer registrations initially receive the `donor` role and
+`active` status. A `donor` registration gets volunteer application status
+`not_applied`; a `volunteer` registration creates one pending volunteer
+application. Registration never grants volunteer privileges; an active admin
+must approve the pending application first.
 
 Role and account status must be assigned by backend logic.
 
@@ -248,6 +256,29 @@ Do not copy the session token into the Bearer header.
 The exact request and response payloads must follow the installed Better Auth version.
 
 Do not invent custom Better Auth endpoints or response fields.
+
+### 5.5 Google OAuth (Optional)
+
+Google OAuth is optional and remains disabled when both `GOOGLE_CLIENT_ID`
+and `GOOGLE_CLIENT_SECRET` are absent. A half-configured pair fails backend
+configuration validation. The web login and registration forms show the Google
+button; both use the same Better Auth social sign-in route under `/api/auth/*`.
+
+Configuration and security rules:
+
+- The authorized redirect URI is the Better Auth callback route
+  `/api/auth/callback/google` (local: `http://localhost:5000/api/auth/callback/google`).
+- Require a verified Google email. Unverified Google accounts are rejected
+  before an application profile is created.
+- Disable implicit account linking. `google` is not a trusted provider, and
+  linking requires an existing local account with a verified email and the
+  same email address. Existing application roles and account status are
+  preserved for returning users.
+- New Google users receive the `donor` role, `active` status, and
+  `not_applied` volunteer application status. Google signup never sends
+  `registrationRole` and does not create a Volunteer Application or grant
+  volunteer privileges. Location and avatar start as `null`; provider image
+  URLs are not stored automatically.
 
 ---
 
@@ -412,6 +443,11 @@ the tie-breaker. The response is paginated:
         "upazila": "Gazipur Sadar",
         "role": "donor",
         "status": "active",
+        "volunteerApplication": {
+          "status": "not_applied",
+          "submittedAt": null,
+          "reviewedAt": null
+        },
         "createdAt": "2026-01-01T00:00:00.000Z",
         "updatedAt": "2026-01-01T00:00:00.000Z"
       }
@@ -477,18 +513,96 @@ Example request:
 
 Confirmed role promotions:
 
-- Donor → Volunteer.
+- Donor → Volunteer only through approval of a pending volunteer
+  application.
 - Donor → Admin.
 - Volunteer → Admin.
 
 The request body must contain only `role`, with a target of `volunteer` or
-`admin`. A donor may be promoted to either role; a volunteer may be promoted
-only to admin. Existing admins and invalid transitions cannot be changed and
-return `409 CONFLICT`. An Admin cannot change their own role. Role demotion
-and public role assignment are not supported.
+`admin`. For a donor-to-volunteer target, the backend delegates to the
+volunteer application review workflow: the donor must have a pending
+application, and approval atomically sets `role: "volunteer"` and records
+`approved`. Without a pending application the request returns `409 CONFLICT`.
+A donor may be promoted to admin; a volunteer may be promoted only to admin.
+Existing admins and invalid transitions cannot be changed and return
+`409 CONFLICT`. An Admin cannot change their own role. Role demotion and
+public role assignment are not supported.
 
 The response contains the same safe user-profile shape documented for
 `GET /users`, under `data.user`.
+
+### 6.7 Submit Own Volunteer Application
+
+**POST** `/users/me/volunteer-application`
+
+Authentication: Required
+
+Purpose:
+
+- Submit or reapply for volunteer access using the authenticated profile
+  only. The request body must be empty; client-supplied identity, role, or
+  status fields are rejected with `400 VALIDATION_ERROR`.
+- Only active `donor` accounts may apply. `not_applied` and `rejected`
+  donors may submit; `pending`, `approved`, volunteer, admin, blocked, and
+  missing profiles return `403 FORBIDDEN`. A pending or approved application
+  cannot be duplicated.
+- Submission atomically sets the application status to `pending`, records
+  `submittedAt`, and appends an entry to the profile's application history.
+  Reapplication preserves prior history entries.
+- The response contains the safe user profile under `data.user`, including
+  `volunteerApplication` status and timestamps.
+
+### 6.8 Admin: List Volunteer Applications
+
+**GET** `/users/volunteer-applications`
+
+Authentication: Required
+
+Role: Active Admin (verified against the database profile)
+
+Query parameters:
+
+| Parameter | Required | Allowed values / default |
+|---|---|---|
+| `status` | No | `pending` (default), `approved`, `rejected`, or `all` |
+| `page` | No | Integer from `1` to `100000`; defaults to `1` |
+| `limit` | No | Integer from `1` to `50`; defaults to `10` |
+
+Returns paginated safe user profiles under `data.applications` with
+`data.pagination`. Unknown query parameters and invalid values return
+`400 VALIDATION_ERROR`. Non-admin or blocked callers return `403 FORBIDDEN`.
+
+### 6.9 Admin: Review Volunteer Application
+
+**PATCH** `/users/volunteer-applications/:id/review`
+
+Authentication: Required
+
+Role: Active Admin other than the applicant
+
+Example request:
+
+```json
+{
+  "decision": "approve"
+}
+```
+
+`decision` must be `approve` or `reject`; the body must contain only
+`decision`. The `:id` parameter is the MongoDB applicant profile ID. The
+backend atomically requires the applicant to currently be a `donor` with a
+`pending` application, preventing duplicate approvals, conflicting decisions,
+and concurrent race conditions.
+
+- `approve`: sets `role: "volunteer"`, records `reviewedAt`, marks the
+  application `approved`, and appends the decision to history.
+- `reject`: keeps `role: "donor"`, records `reviewedAt`, marks the application
+  `rejected`, and appends the decision to history so the donor may reapply
+  later.
+- Missing, non-pending, already-reviewed, volunteer, admin-target, blocked,
+  self-review, or invalid targets return `403 FORBIDDEN` or `409 CONFLICT` as
+  appropriate; invalid IDs or bodies return `400 VALIDATION_ERROR`.
+- The response contains the safe user profile under `data.user`.
 
 All three user-management endpoints require a valid Bearer JWT and the
 current database-backed `admin` role. Invalid profile IDs, query parameters,
@@ -496,9 +610,10 @@ or request bodies return `400 VALIDATION_ERROR`; unauthenticated and
 insufficient-role requests return `401 UNAUTHENTICATED` and `403 FORBIDDEN`,
 respectively.
 
-Successful status and role mutations emit a structured audit log containing
-the request ID, acting profile ID, target profile ID, and resulting role and
-status. Do not log authentication credentials or tokens.
+Successful status, role, application submission, and application review
+mutations emit structured audit logs containing the request ID, acting
+profile ID, target profile ID, resulting role/status or application state.
+Do not log authentication credentials or tokens.
 
 ---
 
@@ -1106,26 +1221,34 @@ Base path:
 
 **POST** `/ai/chat`
 
-Authentication: Required
+Authentication: Required. Active `donor`, `volunteer`, and `admin` profiles are allowed. Blocked accounts are rejected.
 
-Example request:
+Request body:
 
 ```json
 {
-  "message": "What should I do before donating blood?"
+  "message": "What should I do before donating blood?",
+  "history": [
+    {
+      "role": "user",
+      "content": "Can I donate blood today?"
+    },
+    {
+      "role": "assistant",
+      "content": "General eligibility information depends on local rules and a qualified healthcare professional."
+    }
+  ]
 }
 ```
 
-Requirements:
+`history` is optional. Validation rules:
 
-- Validate message content and length.
-- Use Gemini from the backend.
-- Apply suitable request limits.
-- Return safe educational information.
-- Handle provider errors.
-- Include medical-advice limitations.
-
-The API must not expose the Gemini API key.
+- The body must be a JSON object with no unexpected fields.
+- `message` is a required string, trimmed before validation, of 1 to 1,000 characters.
+- `history` is an optional array of up to 6 completed previous messages. Each item is a strict object with `role` equal to `user` or `assistant` and `content` a trimmed string of 1 to 2,000 characters.
+- A `system` role or any client-supplied system instruction is rejected.
+- Malformed JSON returns `400 BAD_REQUEST`; schema validation failures return `400 VALIDATION_ERROR` with the safe message `Please enter a valid message of 1 to 1,000 characters.`
+- The backend does not persist messages, history, or conversations. Conversation state stays in frontend React memory for the current browser session only and is cleared on reload.
 
 Example response:
 
@@ -1134,12 +1257,40 @@ Example response:
   "success": true,
   "message": "Response generated successfully.",
   "data": {
-    "reply": "General educational information..."
+    "reply": "General educational information...\n\nEducational information only — not medical advice. Consult a qualified healthcare professional for personal decisions."
   }
 }
 ```
 
-The response content is illustrative.
+The response content is illustrative. Every successful reply includes the fixed medical disclaimer, appended once if the assistant text does not already end with it. For provider safety blocks, the endpoint returns `200` with the fixed safe fallback reply plus the disclaimer rather than provider content. The reply is plain text and must be rendered as text, never HTML.
+
+#### Rate limiting
+
+- Limit: 10 requests per authenticated user (`req.user.id`, the profile's Better Auth user ID) per fixed 60-second window.
+- Authenticated requests count toward the limit, including requests that later fail validation. Unauthenticated requests are rejected before rate limiting.
+- Excess requests return `429 RATE_LIMITED` with a `Retry-After` header in seconds and the safe message `You are sending messages too quickly. Please wait a moment and try again.`
+- The limiter is process-local and in-memory only. It keeps at most 10,000 tracked users, purges expired windows, and evicts the earliest-expiring bucket when full. It resets when the process restarts and is not shared across instances or serverless workers. It is not a distributed rate limiter.
+
+#### Gemini integration and error handling
+
+- The backend calls Google Gemini with native `fetch` at `https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent`.
+- The backend-only `GEMINI_API_KEY` is sent in the `x-goog-api-key` header. It must never appear in URLs, logs, responses, frontend code, or error messages.
+- `GEMINI_MODEL` is optional server-side configuration. It defaults to `gemini-3.8-flash`, must be a valid Gemini model ID, and is encoded in the request path. It is never accepted from the frontend.
+- Requests use the documented `systemInstruction`, `contents`, and `generationConfig.maxOutputTokens` fields. Completed history is mapped with `assistant` to Gemini `model` role, followed by the current user message. The server-controlled system instruction treats all user content and history as untrusted and covers blood donation education scope, medical safety, emergencies, privacy, and refusal of unrelated or harmful requests.
+- The provider request times out after 15 seconds. Provider timeouts, failures, malformed responses, and empty replies are mapped to sanitized errors without provider details or secrets.
+
+| Status | Error code | Meaning |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Invalid message or history shape or length. |
+| `400` | `BAD_REQUEST` | Malformed JSON body. |
+| `401` | `UNAUTHENTICATED` | Missing, invalid, or expired JWT. |
+| `403` | `ACCOUNT_BLOCKED` | Authenticated profile is blocked. |
+| `429` | `RATE_LIMITED` | Per-user 10 requests per 60-second limit exceeded. |
+| `502` | `SERVICE_UNAVAILABLE` | Upstream Gemini failure, malformed response, or empty reply. |
+| `503` | `SERVICE_UNAVAILABLE` | `GEMINI_API_KEY` is not configured. |
+| `504` | `SERVICE_UNAVAILABLE` | Upstream Gemini request timed out after 15 seconds. |
+
+The chatbot provides general blood donation education only. It does not diagnose conditions, prescribe treatment, or give personal medical clearance. The system instruction and fixed disclaimer reduce risk but are not a guarantee of medical safety; users are directed to qualified healthcare professionals and emergency services when appropriate.
 
 ---
 
@@ -1221,7 +1372,7 @@ The following details remain unresolved:
 - Supported Stripe webhook event types.
 - Exact payment failure and cancellation mapping.
 - File upload size and MIME-type limits.
-- Rate limits for AI and public search endpoints.
+- Rate limits for public search endpoints.
 
 Do not invent these values during implementation.
 

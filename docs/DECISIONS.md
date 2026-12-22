@@ -320,7 +320,8 @@ Admin can:
 - View all users.
 - Filter active and blocked users.
 - Block and unblock users.
-- Promote donors to volunteers.
+- Promote donors to volunteers only after an active Admin approves a pending
+  volunteer application.
 - Promote donors or volunteers to admins.
 
 Volunteer and donor roles must not receive administrative user-management permissions.
@@ -499,25 +500,54 @@ Do not trust arbitrary image URLs supplied by clients.
 
 ## 7. AI Integration Decisions
 
-### D-023: AI Provider
+### D-023: AI Provider and Chatbot Behavior
 
 **Status:** Accepted
 
 Use Google Gemini API for the Blood Circle chatbot.
 
-The Gemini API key must remain on the backend.
+The Gemini API key must remain on the backend. The backend integrates with the
+documented Gemini REST `generateContent` endpoint using native `fetch`, sends
+the backend-only `GEMINI_API_KEY` in the `x-goog-api-key` header, applies a
+15-second request timeout, and does not require the Gemini SDK. The optional
+server-side `GEMINI_MODEL` configuration defaults to the stable
+`gemini-3.8-flash` model, is validated as a model ID, and is never accepted
+from the frontend. Requests use `systemInstruction`, `contents`, and
+`generationConfig.maxOutputTokens`; unsupported tuning fields are not sent.
 
 The chatbot is intended for general blood donation information, including:
 
-- Donation eligibility.
-- Preparation.
+- Donation eligibility basics.
+- Donation preparation.
 - Donation process.
 - Aftercare.
-- General educational information.
+- General blood donation education.
 
-The chatbot must clearly communicate that it does not replace professional medical advice.
+The chatbot must clearly communicate that it does not replace professional
+medical advice. It must not independently diagnose medical conditions,
+prescribe treatment, or provide personalized medical clearance for blood
+donation. A server-controlled system instruction treats user messages and
+client-supplied history as untrusted content, refuses unrelated or harmful
+requests, recommends qualified healthcare professionals for personal medical
+questions, and directs urgent symptoms to emergency services. Provider safety
+blocks return a fixed safe fallback reply. Every reply includes a fixed medical
+disclaimer. These controls reduce risk but do not guarantee medical safety.
 
-It must not independently diagnose medical conditions or provide personalized medical clearance for blood donation.
+The endpoint is protected `POST /api/ai/chat`. Input is validated strictly:
+`message` is trimmed to 1–1,000 characters and optional `history` contains at
+most 6 completed messages with `user` or `assistant` roles and trimmed content
+of 1–2,000 characters. The backend does not persist chats; bounded history is
+held by the frontend in React memory only for the current browser session.
+
+The server enforces a fixed-window limit of 10 requests per authenticated user
+per 60 seconds, returning `429 RATE_LIMITED` with `Retry-After`. The limiter is
+an in-memory, bounded, process-local map. It is not distributed, does not
+survive restart, and is not shared across instances or serverless workers.
+
+The frontend route `/dashboard/chatbot` uses the centralized authenticated API
+client, is reachable from the role-aware dashboard navigation for every role,
+renders replies as plain text, shows a persistent disclaimer, and provides
+loading, empty, error, retry, and new-conversation states.
 
 ---
 
@@ -747,6 +777,47 @@ Apply the detailed Feature 04 authorization rules:
 This decision resolves the Feature 04 implementation rules against the
 detailed assignment restrictions and is reflected in `API_CONTRACT.md`,
 `DATABASE_DESIGN.md`, and `AUTH_AND_RBAC.md`.
+
+---
+
+### D-035: Google OAuth and Volunteer Application Workflow
+
+**Status:** Accepted
+
+Google OAuth is optional and remains disabled when both
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are absent; a partially
+configured pair must be rejected. Email/password authentication remains fully
+functional without Google credentials.
+
+Google authentication security requirements:
+
+- Require a verified provider email; reject unverified Google users before
+  creating an application profile.
+- Disable implicit account linking and avoid trusting Google as a trusted
+  linking provider. Linking requires a matching existing local account with a
+  verified email.
+- Preserve returning users' existing database roles and account status.
+- New Google users receive `role: "donor"`, `status: "active"`, and
+  `volunteerApplication.status: "not_applied"`, with null location/avatar.
+- Configure the authorized callback as `/api/auth/callback/google`.
+
+Registration accepts optional validated `registrationRole` intent
+(`donor` default or `volunteer` only; never `admin`). Both roles start as
+`donor`; a `volunteer` registration creates one pending volunteer application
+without granting volunteer privileges.
+
+Volunteer application states are `not_applied`, `pending`, `approved`, and
+`rejected`. Active donors may apply or reapply from `not_applied` or
+`rejected`; pending/approved applications cannot be duplicated, and complete
+application history is preserved across rejection and reapplication. Every
+donor-to-volunteer promotion path requires a pending application and an
+active Admin approval, enforced atomically in one profile update. Approval
+sets `role: "volunteer"` and `approved`; rejection keeps `role: "donor"` and
+sets `rejected`. Blocked users, non-Admin callers, self-review, invalid
+transitions, and concurrent conflicting decisions are rejected.
+
+This decision is reflected in `API_CONTRACT.md`, `DATABASE_DESIGN.md`,
+`AUTH_AND_RBAC.md`, `ARCHITECTURE.md`, and `PROJECT_BRIEF.md`.
 
 ---
 

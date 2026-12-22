@@ -101,6 +101,9 @@ The application profile contains:
 - `upazila`
 - `role`
 - `status`
+- `volunteerApplication`: `{ status, submittedAt, reviewedAt }` where status
+  is `not_applied`, `pending`, `approved`, or `rejected`, plus embedded
+  application history for auditability.
 
 The application profile is the source of truth for application roles and account status.
 
@@ -111,13 +114,23 @@ Every newly registered application user receives:
 ```js
 {
   role: "donor",
-  status: "active"
+  status: "active",
+  volunteerApplication: {
+    status: "not_applied",
+    submittedAt: null,
+    reviewedAt: null
+  }
 }
 ```
 
-These values must be assigned by trusted backend logic.
+These values must be assigned by trusted backend logic. A volunteer
+registration intent creates a pending volunteer application but still
+receives the `donor` role and no volunteer privileges until an active Admin
+approves it.
 
-Never accept a registration request that allows a user to choose their own role or account status.
+Never accept a registration request that allows a user to choose their own
+role or account status. `registrationRole` is validated intent metadata only
+and may contain only `donor` or `volunteer`.
 
 ---
 
@@ -135,6 +148,7 @@ Required registration information:
 - Blood group.
 - District.
 - Upazila.
+- Optional registration role intent: `donor` (default) or `volunteer`.
 
 Password confirmation is a validation field only. It must never be stored.
 When supplied, the avatar is uploaded before registration and its approved URL
@@ -171,6 +185,10 @@ This is a logical workflow. The actual Better Auth hook execution and response t
 - Prevent duplicate accounts.
 - Assign `donor` role server-side.
 - Assign `active` status server-side.
+- Treat `registrationRole` as validated request metadata only; reject
+  `admin` or any other unsupported value.
+- For `volunteer` registration intent, create one pending volunteer
+  application while still assigning the `donor` role.
 - Never return password hashes.
 - Never log credentials.
 - Do not expose internal authentication errors.
@@ -191,6 +209,44 @@ Requirements:
 - Do not silently grant application access without a valid profile.
 
 A recovery workflow must not create duplicate profiles.
+
+### 4.5 Google OAuth (Optional)
+
+Google sign-in and sign-up are optional. When `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are absent, Google OAuth is not configured and
+email/password authentication continues to work. A half-configured pair must
+fail configuration validation.
+
+Security rules:
+
+- Require a verified Google email; unverified provider emails are rejected
+  before profile creation.
+- Google account linking is disabled for implicit and untrusted linking.
+  `google` is not a trusted provider; linking requires an existing local
+  account with a verified email and the same email address.
+- Returning users keep their existing database role, account status, and
+  volunteer application state. Do not overwrite them during synchronization.
+- New Google users receive `role: "donor"`, `status: "active"`,
+  `volunteerApplication.status: "not_applied"`, and null location/avatar.
+  Google signup uses the existing social sign-in flow and never submits a
+  registration role or creates a Volunteer Application.
+- Do not store provider image URLs automatically.
+- The authorized redirect URI is the backend callback route
+  `/api/auth/callback/google`.
+
+### 4.6 Volunteer Applications
+
+States: `not_applied`, `pending`, `approved`, `rejected`.
+
+- Only active donors may submit or reapply; allowed from `not_applied` or
+  `rejected`. Pending and approved applications cannot be duplicated.
+- Reapplication after rejection preserves complete application history.
+- Every donor-to-volunteer promotion path requires a pending application and
+  an active Admin approval. Approval atomically sets `role: "volunteer"` and
+  records `approved`; rejection keeps `role: "donor"` and records `rejected`.
+- Non-Admin callers, blocked accounts, self-review, concurrent conflicting
+  decisions, and invalid transitions must be rejected by backend logic.
+- Pending donors have only donor permissions until approval completes.
 
 ---
 
@@ -394,6 +450,8 @@ Invalid middleware configuration should fail during application setup rather tha
 | Manage all users | No | No | Yes |
 | Block/unblock users | No | No | Yes |
 | Change user roles | No | No | Yes |
+| Apply/reapply for volunteer access | Yes (active donors) | No | No |
+| Review volunteer applications | No | No | Yes |
 | View dashboard statistics | Own dashboard | Yes | Yes |
 | Initiate funding | Yes | Yes | Yes |
 | Use chatbot | Yes | Yes | Yes |
@@ -755,6 +813,9 @@ Already implemented in the current backend:
 - Role middleware HTTP integration tests.
 - Registration and profile management, including profile update authorization.
 - Admin user listing, filtering, pagination, account block/unblock, and role promotions.
+- Google OAuth (optional) with verified-email gating and safe account linking.
+- Volunteer application submission, reapplication history, Admin review, and
+  application-gated donor-to-volunteer promotion.
 - Donation-request ownership and role-based permission enforcement.
 
 Still required:

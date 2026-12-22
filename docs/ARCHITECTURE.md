@@ -355,13 +355,43 @@ The ImgBB API key must never be exposed to the frontend.
 Responsibilities:
 
 -   Receive chatbot messages.
--   Validate input.
+-   Validate untrusted input and bounded client-held history.
+-   Apply the process-local per-user rate limit.
 -   Communicate with Google Gemini.
--   Apply appropriate request limits.
--   Handle provider failures.
--   Return safe responses.
+-   Handle provider failures and safety blocks safely.
+-   Return safe educational responses with a fixed medical disclaimer.
 
-The Gemini API key must remain on the backend.
+Implementation:
+
+-   Module: `api/src/modules/ai/`.
+-   Route: protected `POST /api/ai/chat` mounted in `app.js` after JSON parsing.
+-   Validation: Zod strict schemas accept a trimmed `message` of 1 to 1,000
+    characters and optional `history` of at most 6 completed messages (each
+    strict `{ role: "user" | "assistant", content }` with trimmed 1 to 2,000
+    characters).
+-   Rate limiting: fixed window of 10 requests per authenticated user per 60
+    seconds, keyed by the authenticated auth user ID. Requests are counted
+    before validation. The bounded in-memory map purges expired windows and
+    evicts the earliest-expiring bucket when full at 10,000 tracked users.
+    This is a single-process safeguard only; it resets on restart and is not
+    shared across instances or serverless workers.
+-   Gemini client: native `fetch` to the documented
+    `POST /v1beta/models/{model}:generateContent` endpoint with the backend-only
+    `GEMINI_API_KEY` in the `x-goog-api-key` header, a 15-second timeout, and
+    no SDK dependency. `GEMINI_MODEL` is optional server-side configuration
+    validated as a model ID and defaults to `gemini-3.8-flash`.
+-   Safety: a server-controlled system instruction limits the assistant to
+    general blood donation education and treats user messages and history as
+    untrusted content. The backend appends a fixed medical disclaimer to every
+    reply and maps provider safety blocks to a fixed safe fallback reply.
+-   Errors: missing configuration returns `503`, provider failures and malformed
+    or empty responses return `502`, and timeouts return `504`, all with
+    sanitized `SERVICE_UNAVAILABLE` errors. Provider details and secrets are
+    never returned.
+
+The Gemini API key must remain on the backend. Chats are not persisted;
+conversation history stays in frontend React memory only. Prompt instructions
+and the fixed disclaimer reduce risk but cannot guarantee medical safety.
 
 ### 5.8 Health
 
@@ -615,9 +645,14 @@ The following is the intended route structure.
 -   `/dashboard/donation-requests/[id]`
 -   `/dashboard/all-users`
 -   `/dashboard/all-blood-donation-request`
+-   `/dashboard/chatbot`
 
 The dashboard layout and navigation must adapt to the authenticated
-user's role.
+user's role. The Donation assistant navigation link is available to all
+roles, and `/dashboard/chatbot` is rendered inside the shared protected
+dashboard layout with the `web/src/features/chatbot/` feature module.
+The chatbot page keeps conversation state in React memory only, renders
+assistant replies as plain text, and displays a persistent medical disclaimer.
 
 A hidden navigation link is not sufficient protection. The backend must
 independently enforce access.
@@ -688,12 +723,14 @@ boundaries.
 
 The initial application data model includes:
 
--   `userProfiles`
+-   `userProfiles` (including embedded volunteer-application state and
+    history)
 -   `donationRequests`
 -   Payment or funding records.
 
 Additional collections may be introduced only when required by an
-approved feature or persistence design.
+approved feature or persistence design. Volunteer-application approval and
+role promotion are atomic single-document updates on `userProfiles`.
 
 Detailed schemas, indexes, references, and data lifecycle rules belong
 in `DATABASE_DESIGN.md`.
@@ -783,13 +820,25 @@ checks documented in `DECISIONS.md`.
 
 Flow:
 
-1.  Frontend sends a chatbot message to the application API.
-2.  Backend validates the request.
-3.  Backend sends an appropriate request to Gemini.
-4.  Backend handles provider errors.
-5.  Backend returns the response to the frontend.
+1.  Frontend sends a chatbot message and up to 6 completed history messages
+    to the application API.
+2.  Backend authenticates and authorizes the active user.
+3.  Backend applies the per-user process-local rate limit.
+4.  Backend validates the request body with strict schemas.
+5.  Backend builds the Gemini request with the server-controlled system
+    instruction, bounded contents, and output token limit.
+6.  Backend calls Gemini `generateContent` with native `fetch`, the
+    server-side API key header, and a 15-second timeout.
+7.  Backend maps safety blocks to a fixed safe fallback reply and maps provider
+    failures, malformed responses, empty replies, and timeouts to sanitized
+    errors.
+8.  Backend appends the fixed medical disclaimer and returns plain text.
+9.  Frontend renders the reply as text, shows toasts/error alerts with retry,
+    and keeps conversation state in React memory only.
 
-The frontend must never receive the Gemini API key.
+The frontend must never receive the Gemini API key or select the model.
+Rate limiting is process-local only and does not coordinate across multiple
+API instances or serverless workers.
 
 ------------------------------------------------------------------------
 

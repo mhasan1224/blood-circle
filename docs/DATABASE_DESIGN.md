@@ -87,6 +87,7 @@ Each application profile is linked to one Better Auth user.
 | `upazila`    | String / null | No       | Bangladesh upazila          |
 | `role`       | String        | Yes      | Application role            |
 | `status`     | String        | Yes      | Account status              |
+| `volunteerApplication` | Embedded object | No | Current application status, timestamps, and complete submission/review history |
 | `createdAt`  | Date          | Yes      | Creation timestamp          |
 | `updatedAt`  | Date          | Yes      | Last update timestamp       |
 
@@ -108,6 +109,28 @@ Each application profile is linked to one Better Auth user.
 ["active", "blocked"];
 ```
 
+### 3.5.1 Volunteer Application States
+
+Current volunteer application status:
+
+```js
+["not_applied", "pending", "approved", "rejected"];
+```
+
+The embedded `volunteerApplication` field stores:
+- `status`: current state; absent/legacy profiles default to `not_applied`.
+- `submittedAt`: latest submission timestamp or `null`.
+- `reviewedAt`: latest review timestamp or `null`.
+- `history`: append-only entries recording submission and review decisions as
+  `{ status, at, actorProfileId }`, where `actorProfileId` is the acting Admin
+  profile ID for review decisions and `null` for submissions. Rejection
+  followed by reapplication must not delete prior entries.
+
+Status transitions and role promotion happen in one atomic
+`findOneAndUpdate` on the applicant profile so concurrent approvals,
+duplicate decisions, or promotion without a pending application cannot
+succeed.
+
 ### 3.6 Default Values
 
 Newly registered profiles must receive:
@@ -118,6 +141,11 @@ Newly registered profiles must receive:
   status: "active"
 }
 ```
+
+Profiles start with volunteer application status `not_applied` and empty
+history, except a registration with `registrationRole: "volunteer"`, which
+starts with one `pending` application entry while keeping the `donor` role.
+Google OAuth users start with null location/avatar and `not_applied`.
 
 Blood group, district, and upazila may initially be `null` only if the registration/profile workflow explicitly permits an incomplete profile. The registration acceptance criteria must otherwise require them.
 
@@ -133,6 +161,9 @@ Blood group, district, and upazila may initially be `null` only if the registrat
   credentials and non-default ports are rejected. Registration, profile
   synchronization, and Mongoose validation enforce this policy.
 - Profile updates must not allow ordinary users to modify role or status.
+- Volunteer application status and history are server-managed only; clients
+  cannot set them through profile or registration fields other than the
+  validated `registrationRole` intent.
 - Email must not be editable through the ordinary profile endpoint.
 
 ### 3.8 Indexes
@@ -146,13 +177,15 @@ Required initial indexes:
 | `role`                                       | Role-based user queries                 |
 | `status`                                     | Active/blocked user filtering           |
 | `{ bloodGroup: 1, district: 1, upazila: 1 }` | Donor search                            |
+| `volunteerApplication.status`                | Admin volunteer-application filtering  |
 
 The compound donor-search index should be evaluated against actual query patterns. If optional filters are frequently omitted, additional indexes may be justified after examining query performance.
 
-The Mongoose user-profile schema declares the `role` and `status` indexes for
-Admin user-list filtering and the compound donor-search index. The application
-must keep these index definitions aligned with the deployed `userProfiles`
-collection.
+The Mongoose user-profile schema declares the `role`, `status`, and
+`volunteerApplication.status` indexes for Admin filtering and the compound
+donor-search index. The application must keep these index definitions aligned
+with the deployed `userProfiles` collection. Existing documents without the
+embedded application history remain valid and serialize as `not_applied`.
 
 ---
 
