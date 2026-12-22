@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import {
   useCallback,
   useEffect,
@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 
+import ThemedToaster from "@/components/themed-toaster";
 import { ApiClientError } from "@/lib/api-client";
 import LocationSelector from "@/features/location/location-selector";
 import AvatarUploadField from "@/features/uploads/avatar-upload-field";
@@ -31,6 +32,7 @@ import {
   validateProfileUpdate,
 } from "./user-profile-validation";
 import { getSafeAvatarUrl } from "./user-profile-avatar";
+import VolunteerApplicationCard from "./volunteer-application-card";
 
 const AVATAR_FRAME_CLASS =
   "flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-rose-200 bg-rose-50 text-3xl font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200";
@@ -216,7 +218,7 @@ export default function UserProfilePage() {
 
   return (
     <>
-      <Toaster position="top-right" richColors theme="system" />
+      <ThemedToaster />
       <main className="min-h-screen bg-zinc-50 px-4 py-10 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-6xl">
           <header className="mb-8 flex flex-col gap-5 border-b border-zinc-200 pb-7 dark:border-zinc-800 sm:flex-row sm:items-end sm:justify-between">
@@ -251,62 +253,68 @@ export default function UserProfilePage() {
               initial={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.28, ease: "easeOut" }}
             >
-              <aside className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
-                <div className="flex items-center gap-4 lg:flex-col lg:items-start">
-                  <div className={AVATAR_FRAME_CLASS}>
-                    {avatarUrl ? (
-                      <Image
-                        alt={`${profile.name}'s avatar`}
-                        className="h-full w-full object-cover"
-                        height={96}
-                        referrerPolicy="no-referrer"
-                        src={avatarUrl}
-                        unoptimized
-                        width={96}
-                      />
-                    ) : (
-                      <span aria-hidden="true">{getInitials(profile.name)}</span>
-                    )}
+              <div className="space-y-6">
+                <aside className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
+                  <div className="flex items-center gap-4 lg:flex-col lg:items-start">
+                    <div className={AVATAR_FRAME_CLASS}>
+                      {avatarUrl ? (
+                        <Image
+                          alt={`${profile.name}'s avatar`}
+                          className="h-full w-full object-cover"
+                          height={96}
+                          referrerPolicy="no-referrer"
+                          src={avatarUrl}
+                          unoptimized
+                          width={96}
+                        />
+                      ) : (
+                        <span aria-hidden="true">{getInitials(profile.name)}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-semibold text-zinc-950 dark:text-white">
+                        {profile.name}
+                      </h2>
+                      <p className="mt-1 break-all text-sm text-zinc-600 dark:text-zinc-400">
+                        {profile.email}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="truncate text-lg font-semibold text-zinc-950 dark:text-white">
-                      {profile.name}
-                    </h2>
-                    <p className="mt-1 break-all text-sm text-zinc-600 dark:text-zinc-400">
-                      {profile.email}
+
+                  <div className="mt-7 border-t border-zinc-100 pt-5 dark:border-zinc-800">
+                    <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                      Account access
                     </p>
+                    <dl className="mt-4 space-y-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-sm text-zinc-600 dark:text-zinc-400">
+                          Role
+                        </dt>
+                        <dd className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium capitalize text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                          {profile.role}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-sm text-zinc-600 dark:text-zinc-400">
+                          Status
+                        </dt>
+                        <dd className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium capitalize text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                          {profile.status}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                </div>
 
-                <div className="mt-7 border-t border-zinc-100 pt-5 dark:border-zinc-800">
-                  <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                    Account access
+                  <p className="mt-6 border-t border-zinc-100 pt-5 text-xs leading-5 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                    Your role and account status are managed by Blood Circle and
+                    cannot be changed here.
                   </p>
-                  <dl className="mt-4 space-y-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-sm text-zinc-600 dark:text-zinc-400">
-                        Role
-                      </dt>
-                      <dd className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium capitalize text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-                        {profile.role}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-sm text-zinc-600 dark:text-zinc-400">
-                        Status
-                      </dt>
-                      <dd className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium capitalize text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                        {profile.status}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <p className="mt-6 border-t border-zinc-100 pt-5 text-xs leading-5 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                  Your role and account status are managed by Blood Circle and
-                  cannot be changed here.
-                </p>
-              </aside>
+                </aside>
+                <VolunteerApplicationCard
+                  onProfileUpdated={setProfile}
+                  profile={profile}
+                />
+              </div>
 
               <section className="rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
                 <div className="border-b border-zinc-100 px-6 py-5 dark:border-zinc-800 sm:px-8">

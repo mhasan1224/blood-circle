@@ -244,6 +244,146 @@ describe("dashboard layout shell", () => {
     }
   });
 
+  it("shows Volunteer applications only in the Admin sidebar", async () => {
+    for (const role of ["donor", "volunteer", "admin"] as const) {
+      mocks.getOwnUserProfile.mockResolvedValue(getProfile(role));
+      const { unmount } = render(
+        <DashboardLayoutShell>
+          <p>Dashboard content</p>
+        </DashboardLayoutShell>,
+      );
+
+      const navigation = await screen.findByRole("navigation", {
+        name: "Dashboard navigation",
+      });
+      const volunteerApplications = within(navigation).queryByRole("link", {
+        name: "Volunteer applications",
+      });
+
+      if (role === "admin") {
+        expect(volunteerApplications?.getAttribute("href")).toBe(
+          "/dashboard/volunteer-applications",
+        );
+      } else {
+        expect(volunteerApplications).toBeNull();
+      }
+
+      unmount();
+    }
+  });
+
+  it("shows All blood donation requests navigation for admin only", async () => {
+    for (const role of ["donor", "volunteer", "admin"] as const) {
+      mocks.getOwnUserProfile.mockResolvedValue(getProfile(role));
+      const { unmount } = render(
+        <DashboardLayoutShell>
+          <p>Dashboard content</p>
+        </DashboardLayoutShell>
+      );
+
+      const navigation = await screen.findByRole("navigation", {
+        name: "Dashboard navigation",
+      });
+      const allRequests = within(navigation).queryByRole("link", {
+        name: "All blood donation requests",
+      });
+
+      if (role === "admin") {
+        expect(allRequests?.getAttribute("href")).toBe("/dashboard/all-blood-donation-request");
+      } else {
+        expect(allRequests).toBeNull();
+      }
+
+      unmount();
+    }
+  });
+
+  it("shows Settings navigation for every role and activates it on the settings route", async () => {
+    for (const role of ["donor", "volunteer", "admin"] as const) {
+      mocks.getOwnUserProfile.mockResolvedValue(getProfile(role));
+      mocks.pathname = "/dashboard/settings";
+
+      const { unmount } = render(
+        <DashboardLayoutShell>
+          <p>Dashboard content</p>
+        </DashboardLayoutShell>,
+      );
+
+      const navigation = await screen.findByRole("navigation", {
+        name: "Dashboard navigation",
+      });
+      const settingsLink = within(navigation).getByRole("link", {
+        name: "Settings",
+      });
+
+      expect(settingsLink.getAttribute("href")).toBe("/dashboard/settings");
+      expect(settingsLink.getAttribute("aria-current")).toBe("page");
+      expect(
+        within(navigation).getByRole("link", { name: "Profile" }).getAttribute(
+          "href",
+        ),
+      ).toBe("/dashboard/profile");
+
+      if (role === "donor") {
+        expect(
+          within(navigation).getByRole("link", { name: "My requests" }),
+        ).toBeTruthy();
+        expect(
+          within(navigation).queryByRole("link", { name: "Manage requests" }),
+        ).toBeNull();
+      } else {
+        expect(
+          within(navigation).getByRole("link", { name: "Manage requests" }),
+        ).toBeTruthy();
+        expect(
+          within(navigation).queryByRole("link", { name: "My requests" }),
+        ).toBeNull();
+      }
+
+      if (role === "admin") {
+        expect(
+          within(navigation).getByRole("link", { name: "All users" }),
+        ).toBeTruthy();
+        expect(
+          within(navigation).getByRole("link", {
+            name: "All blood donation requests",
+          }),
+        ).toBeTruthy();
+      } else {
+        expect(
+          within(navigation).queryByRole("link", { name: "All users" }),
+        ).toBeNull();
+      }
+
+      unmount();
+    }
+  });
+
+  it("shows Donation assistant navigation for every role and activates it on the chatbot route", async () => {
+    for (const role of ["donor", "volunteer", "admin"] as const) {
+      mocks.getOwnUserProfile.mockResolvedValue(getProfile(role));
+      mocks.pathname = "/dashboard/chatbot";
+
+      const { unmount } = render(
+        <DashboardLayoutShell>
+          <p>Dashboard content</p>
+        </DashboardLayoutShell>,
+      );
+
+      const navigation = await screen.findByRole("navigation", {
+        name: "Dashboard navigation",
+      });
+      const chatbotLink = within(navigation).getByRole("link", {
+        name: "Donation assistant",
+      });
+
+      expect(chatbotLink.getAttribute("href")).toBe("/dashboard/chatbot");
+      expect(chatbotLink.getAttribute("aria-current")).toBe("page");
+
+      unmount();
+    }
+  });
+
   it("shows Back to Website in the desktop sidebar", async () => {
     render(
       <DashboardLayoutShell>

@@ -13,6 +13,11 @@ import {
 } from "./auth-page-shell";
 import { getAuthErrorMessage } from "./auth-errors";
 import {
+  AuthOrDivider,
+  GoogleAuthButton,
+  useGoogleOAuth,
+} from "./google-oauth";
+import {
   validateLogin,
   type LoginErrors,
   type LoginField,
@@ -31,6 +36,13 @@ export default function LoginForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const submissionInFlight = useRef(false);
+  const {
+    isGoogleSubmitting,
+    isGoogleOAuthInFlight,
+    startGoogleOAuth,
+  } = useGoogleOAuth("sign-in");
+
+  const isBusy = isSubmitting || isGoogleSubmitting;
 
   const updateValue = (field: LoginField, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -44,7 +56,7 @@ export default function LoginForm() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (submissionInFlight.current) {
+    if (submissionInFlight.current || isGoogleOAuthInFlight()) {
       return;
     }
 
@@ -97,9 +109,17 @@ export default function LoginForm() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    if (submissionInFlight.current) {
+      return;
+    }
+
+    await startGoogleOAuth();
+  };
+
   return (
     <form className="space-y-5" noValidate onSubmit={handleSubmit}>
-      <fieldset className="space-y-5" disabled={isSubmitting}>
+      <fieldset className="space-y-5" disabled={isBusy}>
         <div>
           <label className={AUTH_LABEL_CLASS} htmlFor="login-email">
             Email address
@@ -160,11 +180,19 @@ export default function LoginForm() {
 
       <button
         className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#142B4A] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-slate-950"
-        disabled={isSubmitting}
+        disabled={isBusy}
         type="submit"
       >
         {isSubmitting ? "Signing in…" : "Sign in"}
       </button>
+
+      <AuthOrDivider />
+
+      <GoogleAuthButton
+        disabled={isBusy}
+        isPending={isGoogleSubmitting}
+        onClick={() => void handleGoogleSignIn()}
+      />
 
       <p className="text-center text-sm text-slate-600 dark:text-slate-300">
         New to Blood Circle?{" "}

@@ -6,6 +6,7 @@ import UserProfilePage from "./user-profile-page";
 import type { UserProfile } from "./user-profile-types";
 import {
   getOwnUserProfile,
+  submitOwnVolunteerApplication,
   updateOwnUserProfile,
 } from "./user-profile-api";
 import { BANGLADESH_DIVISIONS } from "@/features/location/location-data";
@@ -38,6 +39,7 @@ const gazipurSadar = gazipurDistrict?.upazilas.find(
 
 vi.mock("./user-profile-api", () => ({
   getOwnUserProfile: vi.fn(),
+  submitOwnVolunteerApplication: vi.fn(),
   updateOwnUserProfile: vi.fn(),
 }));
 
@@ -73,6 +75,16 @@ describe("user profile page", () => {
       ...profile,
       name: "Samira Ahmed",
     });
+    vi.mocked(submitOwnVolunteerApplication).mockReset();
+    vi.mocked(submitOwnVolunteerApplication).mockResolvedValue({
+      ...profile,
+      volunteerApplication: {
+        status: "pending",
+        submittedAt: "2026-01-02T00:00:00.000Z",
+        reviewedAt: null,
+      },
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     uploadMocks.uploadOwnProfileAvatar.mockReset();
     uploadMocks.uploadOwnProfileAvatar.mockResolvedValue({
       url: approvedAvatarUrl,
@@ -310,5 +322,58 @@ describe("user profile page", () => {
     await waitFor(() => {
       expect((name as HTMLInputElement).value).toBe("Samira Ahmed");
     });
+  });
+
+  it("lets a donor apply to volunteer and shows pending status without a reapply action", async () => {
+    const user = userEvent.setup();
+    render(<UserProfilePage />);
+
+    expect(await screen.findByText("Not applied")).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Apply to volunteer" }),
+    );
+
+    await waitFor(() => {
+      expect(submitOwnVolunteerApplication).toHaveBeenCalledTimes(1);
+    });
+    expect(await screen.findByText("Pending review")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /apply to volunteer/i }),
+    ).toBeNull();
+  });
+
+  it("lets a rejected donor reapply to volunteer", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getOwnUserProfile).mockResolvedValueOnce({
+      ...profile,
+      volunteerApplication: {
+        status: "rejected",
+        submittedAt: "2026-01-02T00:00:00.000Z",
+        reviewedAt: "2026-01-03T00:00:00.000Z",
+      },
+    });
+    render(<UserProfilePage />);
+
+    expect(await screen.findByText("Rejected")).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Reapply to volunteer" }),
+    );
+
+    await waitFor(() => {
+      expect(submitOwnVolunteerApplication).toHaveBeenCalledTimes(1);
+    });
+    expect(await screen.findByText("Pending review")).toBeTruthy();
+  });
+
+  it("does not apply when the donor cancels the confirmation", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    render(<UserProfilePage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Apply to volunteer" }),
+    );
+
+    expect(submitOwnVolunteerApplication).not.toHaveBeenCalled();
   });
 });

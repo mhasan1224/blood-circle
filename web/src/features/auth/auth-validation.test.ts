@@ -20,11 +20,31 @@ const validRegistration: RegistrationValues = {
   divisionCode: dhakaDivision?.code ?? "",
   district: "Dhaka",
   upazila: "Dhamrai",
+  registrationRole: "donor",
 };
 
 describe("authentication form validation", () => {
   it("accepts registration values that satisfy the backend constraints", () => {
     expect(validateRegistration(validRegistration)).toEqual({});
+    expect(
+      validateRegistration({
+        ...validRegistration,
+        registrationRole: "volunteer",
+      }),
+    ).toEqual({});
+  });
+
+  it("rejects unsupported registration roles", () => {
+    for (const registrationRole of ["admin", "", undefined]) {
+      expect(
+        validateRegistration({
+          ...validRegistration,
+          registrationRole: registrationRole as unknown as "donor",
+        }),
+      ).toMatchObject({
+        registrationRole: "Choose a valid registration role.",
+      });
+    }
   });
 
   it("rejects padded names and locations without normalizing them", () => {

@@ -16,10 +16,16 @@ import AvatarUploadField from "@/features/uploads/avatar-upload-field";
 import { uploadRegistrationAvatar } from "@/features/uploads/avatar-upload-api";
 import { getAuthErrorMessage } from "./auth-errors";
 import {
+  AuthOrDivider,
+  GoogleAuthButton,
+  useGoogleOAuth,
+} from "./google-oauth";
+import {
   REGISTRATION_BLOOD_GROUPS,
   validateRegistration,
   type RegistrationErrors,
   type RegistrationField,
+  type RegistrationRole,
   type RegistrationValues,
 } from "./auth-validation";
 
@@ -32,6 +38,7 @@ const INITIAL_VALUES: RegistrationValues = {
   divisionCode: "",
   district: "",
   upazila: "",
+  registrationRole: "donor",
 };
 
 export default function RegisterForm() {
@@ -42,6 +49,13 @@ export default function RegisterForm() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionInFlight = useRef(false);
+  const {
+    isGoogleSubmitting,
+    isGoogleOAuthInFlight,
+    startGoogleOAuth,
+  } = useGoogleOAuth("registration");
+
+  const isBusy = isSubmitting || isGoogleSubmitting;
 
   const updateValue = (field: RegistrationField, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -52,10 +66,23 @@ export default function RegisterForm() {
     });
   };
 
+  const updateRegistrationRole = (role: RegistrationRole) => {
+    setValues((current) => ({ ...current, registrationRole: role }));
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.registrationRole;
+      return next;
+    });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (submissionInFlight.current || isUploadingAvatar) {
+    if (
+      submissionInFlight.current ||
+      isUploadingAvatar ||
+      isGoogleOAuthInFlight()
+    ) {
       return;
     }
 
@@ -79,6 +106,7 @@ export default function RegisterForm() {
         divisionCode: values.divisionCode,
         district: values.district,
         upazila: values.upazila,
+        registrationRole: values.registrationRole,
         ...(avatarUrl ? { image: avatarUrl } : {}),
       };
       const registrationResult =
@@ -121,9 +149,25 @@ export default function RegisterForm() {
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    if (submissionInFlight.current || isUploadingAvatar) {
+      return;
+    }
+
+    await startGoogleOAuth();
+  };
+
   return (
     <form className="space-y-5" noValidate onSubmit={handleSubmit}>
-      <fieldset className="space-y-5" disabled={isSubmitting}>
+      <GoogleAuthButton
+        disabled={isBusy || isUploadingAvatar}
+        isPending={isGoogleSubmitting}
+        onClick={() => void handleGoogleSignUp()}
+      />
+
+      <AuthOrDivider />
+
+      <fieldset className="space-y-5" disabled={isBusy}>
         <div>
           <label className={AUTH_LABEL_CLASS} htmlFor="register-name">
             Full name
@@ -168,6 +212,87 @@ export default function RegisterForm() {
             </p>
           ) : null}
         </div>
+
+        <fieldset
+          aria-describedby={
+            errors.registrationRole
+              ? "register-role-error"
+              : "register-role-helper"
+          }
+          className="rounded-lg border border-slate-200 p-4 dark:border-slate-700"
+        >
+          <legend className={AUTH_LABEL_CLASS}>
+            I want to register as
+          </legend>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#E84D5B] ${
+                values.registrationRole === "donor"
+                  ? "border-[#142B4A] bg-slate-50 dark:border-slate-400 dark:bg-slate-900"
+                  : "border-slate-200 dark:border-slate-700"
+              }`}
+              htmlFor="register-role-donor"
+            >
+              <input
+                checked={values.registrationRole === "donor"}
+                className="mt-0.5 h-4 w-4 accent-[#142B4A]"
+                id="register-role-donor"
+                name="registrationRole"
+                onChange={() => updateRegistrationRole("donor")}
+                required
+                type="radio"
+                value="donor"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-slate-900 dark:text-white">
+                  Donor
+                </span>
+                <span className="mt-1 block text-xs leading-5 text-slate-600 dark:text-slate-300">
+                  Donate blood and respond to donation requests.
+                </span>
+              </span>
+            </label>
+
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#E84D5B] ${
+                values.registrationRole === "volunteer"
+                  ? "border-[#142B4A] bg-slate-50 dark:border-slate-400 dark:bg-slate-900"
+                  : "border-slate-200 dark:border-slate-700"
+              }`}
+              htmlFor="register-role-volunteer"
+            >
+              <input
+                checked={values.registrationRole === "volunteer"}
+                className="mt-0.5 h-4 w-4 accent-[#142B4A]"
+                id="register-role-volunteer"
+                name="registrationRole"
+                onChange={() => updateRegistrationRole("volunteer")}
+                type="radio"
+                value="volunteer"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-slate-900 dark:text-white">
+                  Volunteer
+                </span>
+                <span className="mt-1 block text-xs leading-5 text-slate-600 dark:text-slate-300">
+                  Apply to help manage donation requests after admin approval.
+                </span>
+              </span>
+            </label>
+          </div>
+          <p
+            className="mt-3 text-xs leading-5 text-slate-600 dark:text-slate-300"
+            id="register-role-helper"
+          >
+            Volunteer accounts start with donor access and a pending volunteer
+            application until an administrator approves it.
+          </p>
+          {errors.registrationRole ? (
+            <p className={AUTH_ERROR_CLASS} id="register-role-error">
+              {errors.registrationRole}
+            </p>
+          ) : null}
+        </fieldset>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
@@ -232,7 +357,7 @@ export default function RegisterForm() {
         </div>
 
         <AvatarUploadField
-          disabled={isSubmitting}
+          disabled={isBusy}
           helperText="Optional. JPEG, PNG, WebP, or GIF up to 2 MB."
           id="register-avatar"
           label="Profile photo"
@@ -300,7 +425,7 @@ export default function RegisterForm() {
 
       <button
         className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#142B4A] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d3d65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D5B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-slate-950"
-        disabled={isSubmitting || isUploadingAvatar}
+        disabled={isBusy || isUploadingAvatar}
         type="submit"
       >
         {isSubmitting ? "Creating account…" : "Create account"}

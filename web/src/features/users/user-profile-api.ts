@@ -2,11 +2,15 @@ import { ApiClientError, requestApiData } from "@/lib/api-client";
 import { isApprovedAvatarUrl } from "@/lib/avatar-url";
 import {
   BLOOD_GROUPS,
+  VOLUNTEER_APPLICATION_STATUSES,
   type AccountStatus,
   type BloodGroup,
   type ProfileUpdate,
   type UserProfile,
   type UserRole,
+  type VolunteerApplication,
+  type VolunteerApplicationDecision,
+  type VolunteerApplicationStatus,
 } from "./user-profile-types";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -28,6 +32,39 @@ const isUserRole = (value: unknown): value is UserRole =>
 
 const isAccountStatus = (value: unknown): value is AccountStatus =>
   value === "active" || value === "blocked";
+
+const isVolunteerApplicationStatus = (
+  value: unknown,
+): value is VolunteerApplicationStatus =>
+  typeof value === "string" &&
+  VOLUNTEER_APPLICATION_STATUSES.some((status) => status === value);
+
+const parseVolunteerApplication = (
+  value: unknown,
+): VolunteerApplication => {
+  if (value === undefined) {
+    return {
+      status: "not_applied",
+      submittedAt: null,
+      reviewedAt: null,
+    };
+  }
+
+  if (
+    !isRecord(value) ||
+    !isVolunteerApplicationStatus(value.status) ||
+    !isNullableString(value.submittedAt) ||
+    !isNullableString(value.reviewedAt)
+  ) {
+    throw new ApiClientError("The server returned an invalid profile.", 502);
+  }
+
+  return {
+    status: value.status,
+    submittedAt: value.submittedAt,
+    reviewedAt: value.reviewedAt,
+  };
+};
 
 export const parseUserProfile = (value: unknown): UserProfile => {
   if (
@@ -60,6 +97,9 @@ export const parseUserProfile = (value: unknown): UserProfile => {
     upazila: value.upazila,
     role: value.role,
     status: value.status,
+    volunteerApplication: parseVolunteerApplication(
+      value.volunteerApplication,
+    ),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
   };
@@ -189,6 +229,103 @@ export const promoteManagedUserRole = async (
     {
       method: "PATCH",
       body: { role },
+    },
+  );
+
+  return extractUserProfile(data);
+};
+
+export type AdminVolunteerApplicationStatusFilter =
+  | "all"
+  | "pending"
+  | "approved"
+  | "rejected";
+
+export type AdminVolunteerApplicationList = {
+  applications: UserProfile[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+  };
+};
+
+type AdminVolunteerApplicationFilters = {
+  status: AdminVolunteerApplicationStatusFilter;
+  page: number;
+  limit: number;
+  signal?: AbortSignal;
+};
+
+const parseAdminVolunteerApplicationList = (
+  data: unknown,
+): AdminVolunteerApplicationList => {
+  if (
+    !isRecord(data) ||
+    !Array.isArray(data.applications) ||
+    !isRecord(data.pagination) ||
+    !isNonNegativeInteger(data.pagination.page) ||
+    data.pagination.page < 1 ||
+    !isNonNegativeInteger(data.pagination.limit) ||
+    data.pagination.limit < 1 ||
+    !isNonNegativeInteger(data.pagination.totalItems) ||
+    !isNonNegativeInteger(data.pagination.totalPages)
+  ) {
+    throw new ApiClientError(
+      "The server returned an invalid volunteer application list.",
+      502,
+    );
+  }
+
+  return {
+    applications: data.applications.map(parseUserProfile),
+    pagination: {
+      page: data.pagination.page,
+      limit: data.pagination.limit,
+      totalItems: data.pagination.totalItems,
+      totalPages: data.pagination.totalPages,
+    },
+  };
+};
+
+export const submitOwnVolunteerApplication = async (): Promise<UserProfile> => {
+  const data = await requestApiData("users/me/volunteer-application", {
+    method: "POST",
+  });
+
+  return extractUserProfile(data);
+};
+
+export const getAdminVolunteerApplications = async ({
+  status,
+  page,
+  limit,
+  signal,
+}: AdminVolunteerApplicationFilters): Promise<AdminVolunteerApplicationList> => {
+  const query = new URLSearchParams({
+    status,
+    page: String(page),
+    limit: String(limit),
+  });
+
+  const data = await requestApiData(
+    `users/volunteer-applications?${query.toString()}`,
+    { signal },
+  );
+
+  return parseAdminVolunteerApplicationList(data);
+};
+
+export const reviewManagedVolunteerApplication = async (
+  profileId: string,
+  decision: VolunteerApplicationDecision,
+): Promise<UserProfile> => {
+  const data = await requestApiData(
+    `users/volunteer-applications/${encodeURIComponent(profileId)}/review`,
+    {
+      method: "PATCH",
+      body: { decision },
     },
   );
 

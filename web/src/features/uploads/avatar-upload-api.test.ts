@@ -17,6 +17,11 @@ const profile = {
   upazila: "Dhamrai",
   role: "donor",
   status: "active",
+  volunteerApplication: {
+    status: "not_applied",
+    submittedAt: null,
+    reviewedAt: null,
+  },
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };

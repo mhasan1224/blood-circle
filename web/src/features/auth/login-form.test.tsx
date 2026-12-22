@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     }),
     replace: vi.fn(),
     signInEmail: vi.fn(),
+    signInSocial: vi.fn(),
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
     useSession: vi.fn(() => ({
@@ -35,7 +36,10 @@ vi.mock("@/lib/auth-client", () => ({
   authClient: {
     getSession: mocks.getSession,
     hydrateSession: mocks.hydrateSession,
-    signIn: { email: mocks.signInEmail },
+    signIn: {
+      email: mocks.signInEmail,
+      social: mocks.signInSocial,
+    },
     useSession: mocks.useSession,
   },
 }));
@@ -63,11 +67,16 @@ describe("login form", () => {
     mocks.hydrateSession.mockClear();
     mocks.replace.mockReset();
     mocks.signInEmail.mockReset();
+    mocks.signInSocial.mockReset();
     mocks.toastError.mockReset();
     mocks.toastSuccess.mockReset();
     mocks.useSession.mockClear();
     mocks.signInEmail.mockResolvedValue({
       data: { token: null, user: {} },
+      error: null,
+    });
+    mocks.signInSocial.mockResolvedValue({
+      data: { url: "https://accounts.google.com/o/oauth2/v2/auth", redirect: true },
       error: null,
     });
     mocks.getSession.mockResolvedValue({
@@ -212,5 +221,105 @@ describe("login form", () => {
 
     await user.click(screen.getByRole("button", { name: "Hide password" }));
     expect(password.type).toBe("password");
+  });
+
+  it("starts Google OAuth with absolute frontend callbacks and a single pending request", async () => {
+    const user = userEvent.setup();
+    let resolveGoogle!: (result: unknown) => void;
+    mocks.signInSocial.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveGoogle = resolve;
+        }),
+    );
+    render(<LoginForm />);
+
+    const googleButton = screen.getByRole("button", {
+      name: "Continue with Google",
+    });
+    await user.click(googleButton);
+    await user.click(googleButton);
+
+    expect(mocks.signInSocial).toHaveBeenCalledTimes(1);
+    const origin = window.location.origin;
+    expect(mocks.signInSocial).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "google",
+        callbackURL: `${origin}/dashboard`,
+        newUserCallbackURL: `${origin}/dashboard/profile`,
+        errorCallbackURL: `${origin}/login`,
+      }),
+    );
+    const payload = mocks.signInSocial.mock.calls[0]?.[0] as
+      | Record<string, unknown>
+      | undefined;
+    for (const key of [
+      "callbackURL",
+      "newUserCallbackURL",
+      "errorCallbackURL",
+    ]) {
+      expect(new URL(String(payload?.[key])).origin).toBe(origin);
+    }
+    expect((googleButton as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    resolveGoogle({
+      data: {
+        url: "https://accounts.google.com/o/oauth2/v2/auth",
+        redirect: true,
+      },
+      error: null,
+    });
+
+    await waitFor(() => {
+      expect((googleButton as HTMLButtonElement).disabled).toBe(false);
+    });
+    expect(mocks.signInEmail).not.toHaveBeenCalled();
+  });
+
+  it("shows a safe error when Google sign-in fails", async () => {
+    const user = userEvent.setup();
+    mocks.signInSocial.mockResolvedValueOnce({
+      data: null,
+      error: { message: "provider secret detail" },
+    });
+    render(<LoginForm />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Continue with Google" }),
+    );
+
+    await waitFor(() => {
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "We couldn't sign in with Google. Please try again.",
+      );
+    });
+    expect(mocks.toastError).not.toHaveBeenCalledWith(
+      expect.stringContaining("provider secret detail"),
+    );
+  });
+
+  it("does not start Google OAuth while email sign-in is pending", async () => {
+    const user = userEvent.setup();
+    mocks.signInEmail.mockImplementation(() => new Promise(() => {}));
+    render(<LoginForm />);
+
+    await fillLoginForm(user);
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Continue with Google",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    await user.click(
+      screen.getByRole("button", { name: "Continue with Google" }),
+    );
+    expect(mocks.signInSocial).not.toHaveBeenCalled();
   });
 });

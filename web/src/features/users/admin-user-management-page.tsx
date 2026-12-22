@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 
+import ThemedToaster from "@/components/themed-toaster";
 import { ApiClientError } from "@/lib/api-client";
 import {
   getAdminUsers,
@@ -64,7 +65,7 @@ function UserActions({
 }: {
   isActing: boolean;
   isSelf: boolean;
-  onPromote: (user: UserProfile, role: Exclude<UserRole, "donor">) => void;
+  onPromote: (user: UserProfile, role: "admin") => void;
   onStatusChange: (user: UserProfile, status: AccountStatus) => void;
   user: UserProfile;
 }) {
@@ -96,30 +97,7 @@ function UserActions({
         </button>
       )}
 
-      {user.role === "donor" ? (
-        <>
-          <button
-            aria-label={`Promote ${user.name} to volunteer`}
-            className={`${actionClass} border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
-            disabled={isActing || isSelf}
-            onClick={() => onPromote(user, "volunteer")}
-            title={isSelf ? "You cannot change your own role." : undefined}
-            type="button"
-          >
-            Promote to volunteer
-          </button>
-          <button
-            aria-label={`Promote ${user.name} to admin`}
-            className={`${actionClass} border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
-            disabled={isActing || isSelf}
-            onClick={() => onPromote(user, "admin")}
-            title={isSelf ? "You cannot change your own role." : undefined}
-            type="button"
-          >
-            Promote to admin
-          </button>
-        </>
-      ) : user.role === "volunteer" ? (
+      {user.role === "donor" || user.role === "volunteer" ? (
         <button
           aria-label={`Promote ${user.name} to admin`}
           className={`${actionClass} border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
@@ -268,7 +246,7 @@ export default function AdminUserManagementPage() {
 
   const handleRolePromotion = async (
     user: UserProfile,
-    nextRole: Exclude<UserRole, "donor">,
+    nextRole: "admin",
   ) => {
     if (
       !window.confirm(
@@ -282,7 +260,7 @@ export default function AdminUserManagementPage() {
 
     try {
       await promoteManagedUserRole(user.id, nextRole);
-      toast.success(`${user.name} is now a ${nextRole}.`);
+      toast.success(`${user.name} is now an admin.`);
       setReloadKey((current) => current + 1);
     } catch (error) {
       toast.error(
@@ -300,7 +278,7 @@ export default function AdminUserManagementPage() {
 
   return (
     <>
-      <Toaster position="top-right" richColors theme="system" />
+      <ThemedToaster />
       <main className="min-h-screen bg-[#F4F7FA] px-4 py-8 text-slate-950 dark:bg-slate-950 dark:text-slate-50 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-7xl">
           <header className="mb-8 border-b border-slate-200 pb-6 dark:border-slate-800">
@@ -312,7 +290,8 @@ export default function AdminUserManagementPage() {
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
               Review account details and manage approved role and access
-              changes.
+              changes. Donor-to-volunteer promotions are reviewed through
+              volunteer applications.
             </p>
           </header>
 

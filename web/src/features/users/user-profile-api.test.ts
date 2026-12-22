@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getAdminUsers,
+  getAdminVolunteerApplications,
   getOwnUserProfile,
   promoteManagedUserRole,
+  reviewManagedVolunteerApplication,
+  submitOwnVolunteerApplication,
   updateManagedUserStatus,
   updateOwnUserProfile,
 } from "./user-profile-api";
@@ -18,6 +21,11 @@ const profile = {
   upazila: "Dhamrai",
   role: "donor",
   status: "active",
+  volunteerApplication: {
+    status: "not_applied",
+    submittedAt: null,
+    reviewedAt: null,
+  },
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -239,6 +247,129 @@ describe("user profile API client", () => {
         jsonResponse({
           success: true,
           data: { user: { id: "profile-1", name: "Incomplete profile" } },
+        }),
+      );
+
+    await expect(getOwnUserProfile()).rejects.toMatchObject({
+      status: 502,
+      message: "The server returned an invalid profile.",
+    });
+  });
+
+  it("defaults a missing volunteer application field to not applied", async () => {
+    const { volunteerApplication: _ignored, ...legacyProfile } = profile;
+    void _ignored;
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token: "test-signed-jwt" }))
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, data: { user: legacyProfile } }),
+      );
+
+    await expect(getOwnUserProfile()).resolves.toEqual(profile);
+  });
+
+  it("submits the signed-in donor's own volunteer application", async () => {
+    const pendingProfile = {
+      ...profile,
+      volunteerApplication: {
+        status: "pending",
+        submittedAt: "2026-01-02T00:00:00.000Z",
+        reviewedAt: null,
+      },
+    };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token: "test-signed-jwt" }))
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, data: { user: pendingProfile } }),
+      );
+
+    await expect(submitOwnVolunteerApplication()).resolves.toEqual(
+      pendingProfile,
+    );
+
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+      "http://localhost:5000/api/users/me/volunteer-application",
+    );
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("POST");
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBeUndefined();
+  });
+
+  it("loads filtered admin volunteer applications with pagination", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token: "test-signed-jwt" }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            applications: [profile],
+            pagination: {
+              page: 2,
+              limit: 10,
+              totalItems: 12,
+              totalPages: 2,
+            },
+          },
+        }),
+      );
+
+    await expect(
+      getAdminVolunteerApplications({
+        status: "pending",
+        page: 2,
+        limit: 10,
+      }),
+    ).resolves.toEqual({
+      applications: [profile],
+      pagination: {
+        page: 2,
+        limit: 10,
+        totalItems: 12,
+        totalPages: 2,
+      },
+    });
+
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+      "http://localhost:5000/api/users/volunteer-applications?status=pending&page=2&limit=10",
+    );
+  });
+
+  it("reviews an admin volunteer application with a decision body", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token: "test-signed-jwt" }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: { user: { ...profile, role: "volunteer" } },
+        }),
+      );
+
+    await reviewManagedVolunteerApplication(profile.id, "approve");
+
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+      "http://localhost:5000/api/users/volunteer-applications/profile-1/review",
+    );
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("PATCH");
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
+      decision: "approve",
+    });
+  });
+
+  it("rejects malformed volunteer application responses", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ token: "test-signed-jwt" }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            user: {
+              ...profile,
+              volunteerApplication: {
+                status: "unknown",
+                submittedAt: null,
+                reviewedAt: null,
+              },
+            },
+          },
         }),
       );
 

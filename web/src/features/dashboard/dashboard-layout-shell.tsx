@@ -1,5 +1,6 @@
 "use client";
 
+import { Settings, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -13,6 +14,7 @@ import { authClient } from "@/lib/auth-client";
 type DashboardNavItem = {
   href: string;
   label: string;
+  icon?: LucideIcon;
 };
 
 const overviewItem = { href: "/dashboard", label: "Overview" };
@@ -21,10 +23,25 @@ const browseRequestsItem = {
   label: "Browse requests",
 };
 const fundingItem = { href: "/dashboard/funding", label: "Funding" };
+const chatbotItem = { href: "/dashboard/chatbot", label: "Donation assistant" };
 const profileItem = { href: "/dashboard/profile", label: "Profile" };
+const settingsItem = {
+  href: "/dashboard/settings",
+  label: "Settings",
+  icon: Settings,
+};
 const allUsersItem = {
   href: "/dashboard/all-users",
   label: "All users",
+};
+const volunteerApplicationsItem = {
+  href: "/dashboard/volunteer-applications",
+  label: "Volunteer applications",
+};
+
+const allBloodDonationRequestItem = {
+  href: "/dashboard/all-blood-donation-request",
+  label: "All blood donation requests",
 };
 
 const getNavItems = (role: UserRole): DashboardNavItem[] => {
@@ -38,7 +55,9 @@ const getNavItems = (role: UserRole): DashboardNavItem[] => {
       },
       browseRequestsItem,
       fundingItem,
+      chatbotItem,
       profileItem,
+      settingsItem,
     ];
   }
 
@@ -47,11 +66,19 @@ const getNavItems = (role: UserRole): DashboardNavItem[] => {
     { href: "/dashboard/requests", label: "Manage requests" },
     browseRequestsItem,
     fundingItem,
+    chatbotItem,
   ];
 
   return role === "admin"
-    ? [...managementItems, allUsersItem, profileItem]
-    : [...managementItems, profileItem];
+    ? [
+        ...managementItems,
+        allUsersItem,
+        volunteerApplicationsItem,
+        allBloodDonationRequestItem,
+        profileItem,
+        settingsItem,
+      ]
+    : [...managementItems, profileItem, settingsItem];
 };
 
 const getProfileErrorMessage = (error: unknown) =>
@@ -122,6 +149,7 @@ function DashboardSidebarContent({
       >
         {items.map((item) => {
           const active = isItemActive(item, pathname);
+          const Icon = item.icon;
 
           return (
             <Link
@@ -135,6 +163,12 @@ function DashboardSidebarContent({
               key={item.href}
               onClick={onNavigate}
             >
+              {Icon ? (
+                <Icon
+                  aria-hidden="true"
+                  className="mr-2.5 h-4 w-4 shrink-0"
+                />
+              ) : null}
               {item.label}
             </Link>
           );

@@ -215,22 +215,34 @@ describe("admin user management page", () => {
     });
   });
 
-  it("promotes eligible users and omits invalid role actions", async () => {
+  it("promotes eligible users to admin and omits invalid role actions", async () => {
     const user = userEvent.setup();
     render(<AdminUserManagementPage />);
 
-    await user.click(
-      await screen.findByRole("button", {
+    const donorRow = await screen.findByRole("row", { name: /Donor One/ });
+    expect(
+      within(donorRow).queryByRole("button", {
         name: "Promote Donor One to volunteer",
+      }),
+    ).toBeNull();
+    expect(
+      within(donorRow).getByRole("button", {
+        name: "Promote Donor One to admin",
+      }),
+    ).toBeTruthy();
+
+    await user.click(
+      within(donorRow).getByRole("button", {
+        name: "Promote Donor One to admin",
       }),
     );
     await waitFor(() => {
       expect(promoteManagedUserRole).toHaveBeenCalledWith(
         "profile-donor",
-        "volunteer",
+        "admin",
       );
       expect(mocks.toastSuccess).toHaveBeenCalledWith(
-        "Donor One is now a volunteer.",
+        "Donor One is now an admin.",
       );
     });
 

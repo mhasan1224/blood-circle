@@ -3,6 +3,9 @@ import { BLOOD_GROUPS } from "@/features/users/user-profile-types";
 import { validateLocationSelection } from "@/features/location/location-data";
 
 export const REGISTRATION_BLOOD_GROUPS = BLOOD_GROUPS;
+export const REGISTRATION_ROLES = ["donor", "volunteer"] as const;
+
+export type RegistrationRole = (typeof REGISTRATION_ROLES)[number];
 
 export type RegistrationValues = {
   name: string;
@@ -13,6 +16,7 @@ export type RegistrationValues = {
   divisionCode: string;
   district: string;
   upazila: string;
+  registrationRole: RegistrationRole;
 };
 
 export type LoginValues = {
@@ -69,6 +73,9 @@ const registrationSchema = z
       .refine((value) => value === value.trim(), {
         message: "Upazila cannot start or end with whitespace.",
       }),
+    registrationRole: z.enum(REGISTRATION_ROLES, {
+      error: "Choose a valid registration role.",
+    }),
   })
   .strict()
   .superRefine((values, context) => {
@@ -97,7 +104,8 @@ const isRegistrationField = (field: unknown): field is RegistrationField =>
   field === "bloodGroup" ||
   field === "divisionCode" ||
   field === "district" ||
-  field === "upazila";
+  field === "upazila" ||
+  field === "registrationRole";
 
 const isLoginField = (field: unknown): field is LoginField =>
   field === "email" || field === "password";
