@@ -12,7 +12,6 @@ export const CHAT_MAX_OUTPUT_TOKENS = 512;
 
 export const CHAT_RATE_LIMIT_MAX_REQUESTS = 10;
 export const CHAT_RATE_LIMIT_WINDOW_MS = 60_000;
-export const CHAT_RATE_LIMIT_MAX_ENTRIES = 10_000;
 
 export const CHAT_VALIDATION_MESSAGE =
   "Please enter a valid message of 1 to 1,000 characters.";

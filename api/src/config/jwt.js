@@ -2,9 +2,31 @@ import { createRemoteJWKSet, customFetch, jwtVerify } from "jose";
 
 import { env } from "./env.js";
 
-const baseURL = new URL(env.BETTER_AUTH_URL).origin;
+/**
+ * Resolves the JWT trust configuration.
+ *
+ * Better Auth issues JWTs with the public auth origin (frontend proxy in
+ * production) as issuer and audience. Server-side verification fetches JWKS
+ * from the backend's own public origin when one is configured.
+ */
+export const resolveJwtConfiguration = ({ betterAuthUrl, serverUrl }) => {
+  const issuer = new URL(betterAuthUrl).origin;
+  const jwksOrigin = new URL(serverUrl).origin;
 
-const jwksURL = new URL("/api/auth/jwks", baseURL);
+  return {
+    issuer,
+    jwksUrl: new URL("/api/auth/jwks", jwksOrigin).href,
+  };
+};
+
+const jwtConfiguration = resolveJwtConfiguration({
+  betterAuthUrl: env.BETTER_AUTH_URL,
+  serverUrl: env.SERVER_URL,
+});
+
+const baseURL = jwtConfiguration.issuer;
+
+const jwksURL = new URL(jwtConfiguration.jwksUrl);
 
 const INVALID_TOKEN_ERROR_CODES = new Set([
   "ERR_JWT_EXPIRED",

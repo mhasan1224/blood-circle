@@ -2,7 +2,10 @@
   "name": "blood-circle-api",
   "version": "1.0.0",
   "description": "Blood Circle REST API",
-  "main": "index.js",
+  "main": "src/app.js",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "test": "node --test",
     "dev": "node --watch src/server.js",

@@ -4,6 +4,8 @@ import express from "express";
 import request from "supertest";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
+import { createInMemoryRateLimitModelMock } from "../../helpers/in-memory-rate-limit-model.js";
+
 process.env.MONGODB_URI ??= "mongodb://127.0.0.1/blood-circle-tests";
 process.env.BETTER_AUTH_SECRET ??=
   "test-secret-that-is-long-enough-for-better-auth";
@@ -68,23 +70,38 @@ test.beforeEach(() => {
   };
 });
 
-test.after(() => {
-  globalThis.fetch = originalFetch;
-});
-
 const [
   { default: uploadsRouter },
   { default: usersRouter },
   { default: UserProfile },
+  { default: RateLimitBucket },
   { requestIdMiddleware },
   { errorMiddleware },
+  {
+    AVATAR_UPLOAD_RATE_LIMIT_MAX_REQUESTS,
+    AVATAR_UPLOAD_RATE_LIMIT_MESSAGE,
+  },
 ] = await Promise.all([
   import("../../../src/modules/uploads/routes/uploads.routes.js"),
   import("../../../src/modules/users/routes/users.routes.js"),
   import("../../../src/modules/users/models/user-profile.model.js"),
+  import("../../../src/shared/rate-limit/rate-limit-bucket.model.js"),
   import("../../../src/middleware/request-id.middleware.js"),
   import("../../../src/middleware/error.middleware.js"),
+  import("../../../src/modules/uploads/avatar-upload.constants.js"),
 ]);
+
+const originalRateLimitFindOneAndUpdate = RateLimitBucket.findOneAndUpdate;
+
+test.beforeEach(() => {
+  const rateLimitModelMock = createInMemoryRateLimitModelMock();
+  RateLimitBucket.findOneAndUpdate = rateLimitModelMock.findOneAndUpdate;
+});
+
+test.after(() => {
+  RateLimitBucket.findOneAndUpdate = originalRateLimitFindOneAndUpdate;
+  globalThis.fetch = originalFetch;
+});
 
 const pngBuffer = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02,
@@ -330,4 +347,30 @@ test("HTTP integration: provider failure during profile upload does not update t
   assert.equal(response.status, 502);
   assert.equal(response.body.error.code, "SERVICE_UNAVAILABLE");
   assert.equal(findOneAndUpdate.mock.callCount(), 0);
+});
+
+test("HTTP integration: public avatar upload is rate limited per client IP", async () => {
+  const app = createTestApp();
+  const requestCountBefore = imgbbRequestCount;
+
+  for (
+    let index = 0;
+    index < AVATAR_UPLOAD_RATE_LIMIT_MAX_REQUESTS;
+    index += 1
+  ) {
+    const response = await request(app).post("/api/uploads/avatar");
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error.code, "VALIDATION_ERROR");
+  }
+
+  const limited = await request(app).post("/api/uploads/avatar");
+
+  assert.equal(limited.status, 429);
+  assert.equal(limited.body.error.code, "RATE_LIMITED");
+  assert.equal(limited.body.message, AVATAR_UPLOAD_RATE_LIMIT_MESSAGE);
+
+  const retryAfter = Number(limited.headers["retry-after"]);
+  assert.ok(Number.isInteger(retryAfter));
+  assert.ok(retryAfter >= 1 && retryAfter <= 600);
+  assert.equal(imgbbRequestCount, requestCountBefore);
 });

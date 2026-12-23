@@ -1,64 +1,22 @@
-
 import express from "express";
-import cors from "cors";
 
-import { env } from "./config/env.js";
-import { authHandler } from "./modules/auth/routes/auth.routes.js";
+import { configureApplication } from "./application.js";
+import { connectDatabase } from "./config/database.js";
+import { initializeServerlessDependencies } from "./serverless-bootstrap.js";
 
-import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
-import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
-import { errorMiddleware } from "./middleware/error.middleware.js";
+const loadAuthHandler = async () => {
+  const { authHandler } = await import(
+    "./modules/auth/routes/auth.routes.js"
+  );
 
-import healthRouter from "./modules/health/routes/health.routes.js";
-import analyticsRouter from "./modules/analytics/routes/analytics.routes.js";
-import fundingsRouter from "./modules/fundings/routes/fundings.routes.js";
-import usersRouter from "./modules/users/routes/users.routes.js";
-import uploadsRouter from "./modules/uploads/routes/uploads.routes.js";
-import donationRequestsRouter from "./modules/donation-requests/routes/donation-requests.routes.js";
-import aiRouter from "./modules/ai/routes/ai.routes.js";
+  return authHandler;
+};
 
-const app = express();
+const authHandler = await initializeServerlessDependencies({
+  connectDatabase,
+  loadAuthHandler,
+});
 
-// Request tracking
-app.use(requestIdMiddleware);
-
-// CORS configuration
-app.use(
-  cors({
-    origin: env.CLIENT_URL,
-    credentials: true,
-    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "X-Request-ID",
-    ],
-    exposedHeaders: ["X-Request-ID"],
-    optionsSuccessStatus: 204,
-  }),
-);
-
-// Better Auth must run before body parsing.
-app.all("/api/auth/{*any}", authHandler);
-
-// Stripe signatures must be checked against the untouched request body.
-app.use("/api/fundings", fundingsRouter);
-
-// Global request parsing for application APIs
-app.use(express.json({ limit: "1mb" }));
-
-// Application routes
-app.use("/api/health", healthRouter);
-app.use("/api/analytics", analyticsRouter);
-app.use("/api/users", usersRouter);
-app.use("/api/uploads", uploadsRouter);
-app.use("/api/donation-requests", donationRequestsRouter);
-app.use("/api/ai", aiRouter);
-
-// Handle unknown routes
-app.use(notFoundMiddleware);
-
-// Centralized error handler
-app.use(errorMiddleware);
+const app = configureApplication(express(), { authHandler });
 
 export default app;

@@ -10,137 +10,95 @@ import {
   CHAT_RATE_LIMIT_MESSAGE,
   CHAT_RATE_LIMIT_WINDOW_MS,
 } from "../../../src/modules/ai/chat.constants.js";
+import { RATE_LIMIT_STORE_UNAVAILABLE_MESSAGE } from "../../../src/shared/rate-limit/rate-limit.middleware.js";
 import { AppError } from "../../../src/shared/errors/app-error.js";
 import { ERROR_CODES } from "../../../src/shared/errors/error-codes.js";
+import { createInMemoryRateLimitModelMock } from "../../helpers/in-memory-rate-limit-model.js";
 
 test("rate limiter defaults match the approved chat limits", () => {
   assert.equal(CHAT_RATE_LIMIT_MAX_REQUESTS, 10);
   assert.equal(CHAT_RATE_LIMIT_WINDOW_MS, 60_000);
 });
 
-test("rate limiter allows ten requests per user per window and rejects the eleventh", () => {
+test("chat limiter uses shared fixed-window buckets keyed by chat user", async () => {
   let currentTime = 1_000;
-  const limiter = createChatRateLimiter({ now: () => currentTime });
+  const model = createInMemoryRateLimitModelMock();
+  const limiter = createChatRateLimiter({
+    model,
+    now: () => currentTime,
+  });
 
   for (let index = 0; index < 10; index += 1) {
-    const result = limiter.consume("user-1");
+    const result = await limiter.consume("user-1");
     assert.equal(result.allowed, true);
     assert.equal(result.remaining, 9 - index);
   }
 
-  const rejected = limiter.consume("user-1");
+  const rejected = await limiter.consume("user-1");
   assert.equal(rejected.allowed, false);
   assert.equal(rejected.remaining, 0);
   assert.equal(rejected.retryAfterSeconds, 60);
-  assert.equal(limiter.trackedUserCount, 1);
-});
+  assert.equal(model.buckets.has("chat:user-1"), true);
 
-test("rate limiter resets a user after the window expires", () => {
-  let currentTime = 5_000;
-  const limiter = createChatRateLimiter({
-    maxRequests: 2,
-    windowMs: 1_000,
-    now: () => currentTime,
-  });
+  currentTime += 60_000;
 
-  assert.equal(limiter.consume("user-1").allowed, true);
-  assert.equal(limiter.consume("user-1").allowed, true);
-  assert.equal(limiter.consume("user-1").allowed, false);
-
-  currentTime += 1_000;
-
-  const afterReset = limiter.consume("user-1");
+  const afterReset = await limiter.consume("user-1");
   assert.equal(afterReset.allowed, true);
-  assert.equal(afterReset.remaining, 1);
+  assert.equal(afterReset.remaining, 9);
 });
 
-test("rate limiter isolates buckets per authenticated user", () => {
-  let currentTime = 0;
-  const limiter = createChatRateLimiter({
-    maxRequests: 1,
-    windowMs: 60_000,
-    now: () => currentTime,
+test("rate limit middleware rejects missing authenticated identity with 401", async () => {
+  const middleware = createChatRateLimitMiddleware({
+    consume: async () => {
+      throw new Error("should not consume without identity");
+    },
   });
-
-  assert.equal(limiter.consume("user-1").allowed, true);
-  assert.equal(limiter.consume("user-1").allowed, false);
-  assert.equal(limiter.consume("user-2").allowed, true);
-  assert.equal(limiter.trackedUserCount, 2);
-});
-
-test("rate limiter purges expired buckets and keeps memory bounded", () => {
-  let currentTime = 0;
-  const limiter = createChatRateLimiter({
-    maxRequests: 5,
-    windowMs: 1_000,
-    maxEntries: 2,
-    now: () => currentTime,
-  });
-
-  limiter.consume("user-1");
-  limiter.consume("user-2");
-  limiter.consume("user-3");
-
-  assert.equal(limiter.trackedUserCount, 2);
-
-  currentTime += 1_000;
-  limiter.consume("user-4");
-
-  assert.equal(limiter.trackedUserCount, 1);
-});
-
-test("rate limit middleware rejects missing authenticated identity with 401", () => {
-  const middleware = createChatRateLimitMiddleware(
-    createChatRateLimiter({ now: () => 0 }),
-  );
   let nextError;
 
-  middleware(
-    { user: undefined },
-    { set() {} },
-    (error) => {
-      nextError = error;
-    },
-  );
+  await middleware({ user: undefined }, { set() {} }, (error) => {
+    nextError = error;
+  });
 
   assert.ok(nextError instanceof AppError);
   assert.equal(nextError.statusCode, 401);
   assert.equal(nextError.code, ERROR_CODES.UNAUTHENTICATED);
 });
 
-test("rate limit middleware calls next without error while under the limit", () => {
-  const middleware = createChatRateLimitMiddleware(
-    createChatRateLimiter({ maxRequests: 1, now: () => 0 }),
-  );
+test("rate limit middleware calls next without error while under the limit", async () => {
+  const consumedKeys = [];
+  const middleware = createChatRateLimitMiddleware({
+    consume: async (key) => {
+      consumedKeys.push(key);
+      return { allowed: true, remaining: 9, retryAfterSeconds: 0 };
+    },
+  });
   let nextError = "not-called";
 
-  middleware({ user: { id: "user-1" } }, { set() {} }, (error) => {
+  await middleware({ user: { id: "user-1" } }, { set() {} }, (error) => {
     nextError = error;
   });
 
   assert.equal(nextError, undefined);
+  assert.deepEqual(consumedKeys, ["user-1"]);
 });
 
-test("rate limit middleware sets Retry-After and returns 429 when exceeded", () => {
-  let currentTime = 10_000;
-  const middleware = createChatRateLimitMiddleware(
-    createChatRateLimiter({
-      maxRequests: 1,
-      windowMs: 30_000,
-      now: () => currentTime,
+test("rate limit middleware sets Retry-After and returns 429 when exceeded", async () => {
+  const middleware = createChatRateLimitMiddleware({
+    consume: async () => ({
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 30,
     }),
-  );
+  });
   const headers = {};
   const res = {
     set(name, value) {
       headers[name] = value;
     },
   };
-
-  middleware({ user: { id: "user-1" } }, res, () => {});
   let nextError;
 
-  middleware({ user: { id: "user-1" } }, res, (error) => {
+  await middleware({ user: { id: "user-1" } }, res, (error) => {
     nextError = error;
   });
 
@@ -150,4 +108,23 @@ test("rate limit middleware sets Retry-After and returns 429 when exceeded", () 
   assert.equal(nextError.message, CHAT_RATE_LIMIT_MESSAGE);
   assert.equal(headers["Retry-After"], "30");
   assert.equal(JSON.stringify(nextError).includes("user-1"), false);
+});
+
+test("rate limit middleware returns a safe 503 when the store is unavailable", async () => {
+  const middleware = createChatRateLimitMiddleware({
+    consume: async () => {
+      throw new Error("database credentials leaked here");
+    },
+  });
+  let nextError;
+
+  await middleware({ user: { id: "user-1" } }, { set() {} }, (error) => {
+    nextError = error;
+  });
+
+  assert.ok(nextError instanceof AppError);
+  assert.equal(nextError.statusCode, 503);
+  assert.equal(nextError.code, ERROR_CODES.SERVICE_UNAVAILABLE);
+  assert.equal(nextError.message, RATE_LIMIT_STORE_UNAVAILABLE_MESSAGE);
+  assert.equal(JSON.stringify(nextError.message).includes("database"), false);
 });

@@ -4,6 +4,8 @@ import express from "express";
 import request from "supertest";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
+import { createInMemoryRateLimitModelMock } from "../../helpers/in-memory-rate-limit-model.js";
+
 process.env.MONGODB_URI ??= "mongodb://127.0.0.1/blood-circle-tests";
 process.env.BETTER_AUTH_SECRET ??=
   "test-secret-that-is-long-enough-for-better-auth";
@@ -75,13 +77,10 @@ test.beforeEach(() => {
   geminiRequests = [];
 });
 
-test.after(() => {
-  globalThis.fetch = originalFetch;
-});
-
 const [
   { default: aiRouter },
   { default: UserProfile },
+  { default: RateLimitBucket },
   { requestIdMiddleware },
   { errorMiddleware },
   {
@@ -94,10 +93,23 @@ const [
 ] = await Promise.all([
   import("../../../src/modules/ai/routes/ai.routes.js"),
   import("../../../src/modules/users/models/user-profile.model.js"),
+  import("../../../src/shared/rate-limit/rate-limit-bucket.model.js"),
   import("../../../src/middleware/request-id.middleware.js"),
   import("../../../src/middleware/error.middleware.js"),
   import("../../../src/modules/ai/chat.constants.js"),
 ]);
+
+const originalRateLimitFindOneAndUpdate = RateLimitBucket.findOneAndUpdate;
+
+test.beforeEach(() => {
+  const rateLimitModelMock = createInMemoryRateLimitModelMock();
+  RateLimitBucket.findOneAndUpdate = rateLimitModelMock.findOneAndUpdate;
+});
+
+test.after(() => {
+  RateLimitBucket.findOneAndUpdate = originalRateLimitFindOneAndUpdate;
+  globalThis.fetch = originalFetch;
+});
 
 const createTestApp = () => {
   const app = express();
