@@ -36,5 +36,8 @@ describe("Public Homepage", () => {
     expect(
       screen.getByRole("navigation", { name: "Footer account navigation" }),
     ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Open donation assistant" }),
+    ).toBeNull();
   });
 });

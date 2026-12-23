@@ -8,6 +8,7 @@ import DashboardSettingsPage from "./page";
 
 const mocks = vi.hoisted(() => ({
   getOwnUserProfile: vi.fn(),
+  pathname: "/dashboard/settings",
   refresh: vi.fn(),
   replace: vi.fn(),
   signOut: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock("@/lib/auth-client", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dashboard/settings",
+  usePathname: () => mocks.pathname,
   useRouter: () => ({
     refresh: mocks.refresh,
     replace: mocks.replace,
@@ -114,6 +115,7 @@ describe("dashboard settings route", () => {
     document.documentElement.removeAttribute("style");
 
     mocks.getOwnUserProfile.mockReset();
+    mocks.pathname = "/dashboard/settings";
     mocks.refresh.mockReset();
     mocks.replace.mockReset();
     mocks.signOut.mockReset();
@@ -179,6 +181,9 @@ describe("dashboard settings route", () => {
 
       expect(settingsLink.getAttribute("href")).toBe("/dashboard/settings");
       expect(settingsLink.getAttribute("aria-current")).toBe("page");
+      expect(
+        screen.getByRole("button", { name: "Open donation assistant" }),
+      ).toBeTruthy();
 
       expect(
         screen.queryByRole("navigation", { name: "Main navigation" }),
@@ -186,6 +191,31 @@ describe("dashboard settings route", () => {
       expect(
         screen.queryByRole("link", { name: "Join Blood Circle" }),
       ).toBeNull();
+    },
+  );
+
+  it.each([
+    ["donor", "/dashboard/my-donation-requests"],
+    ["volunteer", "/dashboard/requests"],
+    ["admin", "/dashboard/all-users"],
+  ] as const)(
+    "shows the floating donation assistant for a %s on %s",
+    async (role, pathname) => {
+      mocks.getOwnUserProfile.mockResolvedValue(getProfile(role));
+      mocks.pathname = pathname;
+
+      render(
+        <DashboardLayout>
+          <p>Dashboard content</p>
+        </DashboardLayout>,
+      );
+
+      expect(
+        await screen.findByRole("button", {
+          name: "Open donation assistant",
+        }),
+      ).toBeTruthy();
+      expect(screen.getByText("Dashboard content")).toBeTruthy();
     },
   );
 
@@ -208,6 +238,9 @@ describe("dashboard settings route", () => {
     ).toBeNull();
     expect(
       screen.queryByRole("navigation", { name: "Dashboard navigation" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Open donation assistant" }),
     ).toBeNull();
   });
 });
