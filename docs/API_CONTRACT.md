@@ -962,18 +962,30 @@ Requirements:
   URL as the optional Better Auth `image` field, which is revalidated before
   profile synchronization.
 
-No application-level rate limiting is implemented for this public endpoint.
-Production deployment must add edge or API-gateway rate limiting, abuse
-monitoring, and ImgBB quota controls before exposing the endpoint publicly.
-Application-level rate limiting is not claimed as complete.
+- Enforce a shared MongoDB-backed fixed-window rate limit of 10 requests per
+  client IP per 10 minutes. The limiter runs before validation and file
+  handling, so rejected requests also count toward the window.
+- Bucket counts are updated atomically in MongoDB, and expired buckets are
+  removed through a TTL index on `resetAt`.
+- Excess requests return `429 RATE_LIMITED` with a `Retry-After` header in
+  seconds and the safe message `Too many avatar upload attempts. Please wait a
+  moment and try again.`
+- If the rate-limit store is unavailable, the endpoint fails closed with
+  `503 SERVICE_UNAVAILABLE` and the safe message `Request throttling is
+  temporarily unavailable. Please try again.`
+
+Production deployment should still add edge/API-gateway abuse monitoring and
+ImgBB quota controls as defense in depth.
 
 Validation responses:
 
 - `400 VALIDATION_ERROR` for missing, malformed, unsupported, or spoofed files.
 - `413 VALIDATION_ERROR` for files larger than 2 MB.
+- `429 RATE_LIMITED` for attempts exceeding the public upload rate limit.
 - `502 SERVICE_UNAVAILABLE` for provider/network/timeout failures or invalid
   provider responses/URLs.
-- `503 SERVICE_UNAVAILABLE` when `IMGBB_API_KEY` is not configured.
+- `503 SERVICE_UNAVAILABLE` when the rate-limit store is unavailable or
+  `IMGBB_API_KEY` is not configured.
 
 Example response:
 
@@ -1269,7 +1281,8 @@ The response content is illustrative. Every successful reply includes the fixed 
 - Limit: 10 requests per authenticated user (`req.user.id`, the profile's Better Auth user ID) per fixed 60-second window.
 - Authenticated requests count toward the limit, including requests that later fail validation. Unauthenticated requests are rejected before rate limiting.
 - Excess requests return `429 RATE_LIMITED` with a `Retry-After` header in seconds and the safe message `You are sending messages too quickly. Please wait a moment and try again.`
-- The limiter is process-local and in-memory only. It keeps at most 10,000 tracked users, purges expired windows, and evicts the earliest-expiring bucket when full. It resets when the process restarts and is not shared across instances or serverless workers. It is not a distributed rate limiter.
+- The limiter uses shared MongoDB fixed-window buckets keyed by the authenticated user, so the limit applies across API instances and serverless workers. Bucket updates are atomic, and expired buckets are removed through a TTL index on `resetAt`.
+- If the rate-limit store is unavailable, the endpoint fails closed with `503 SERVICE_UNAVAILABLE` and the safe message `Request throttling is temporarily unavailable. Please try again.`
 
 #### Gemini integration and error handling
 
@@ -1287,7 +1300,7 @@ The response content is illustrative. Every successful reply includes the fixed 
 | `403` | `ACCOUNT_BLOCKED` | Authenticated profile is blocked. |
 | `429` | `RATE_LIMITED` | Per-user 10 requests per 60-second limit exceeded. |
 | `502` | `SERVICE_UNAVAILABLE` | Upstream Gemini failure, malformed response, or empty reply. |
-| `503` | `SERVICE_UNAVAILABLE` | `GEMINI_API_KEY` is not configured. |
+| `503` | `SERVICE_UNAVAILABLE` | Rate-limit store unavailable or `GEMINI_API_KEY` is not configured. |
 | `504` | `SERVICE_UNAVAILABLE` | Upstream Gemini request timed out after 15 seconds. |
 
 The chatbot provides general blood donation education only. It does not diagnose conditions, prescribe treatment, or give personal medical clearance. The system instruction and fixed disclaimer reduce risk but are not a guarantee of medical safety; users are directed to qualified healthcare professionals and emergency services when appropriate.

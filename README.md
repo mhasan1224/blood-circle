@@ -117,7 +117,10 @@ GOOGLE_CLIENT_SECRET=
 ```
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
 NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:5000
+API_PROXY_TARGET=http://localhost:5000
 ```
+
+`API_PROXY_TARGET` is a server-only, build-time variable used by the Next.js `/api/:path*` rewrite. In local development it defaults to `http://localhost:5000` when omitted.
 
 Populate all required values before starting the servers. The backend will not start if required environment variables are missing or invalid.
 
@@ -397,27 +400,81 @@ The automated E2E tests do not require live ImgBB, Gemini, or Stripe requests.
 
 ## Deployment Guidance
 
-Blood Circle can be deployed with independently hosted frontend and backend applications.
+Blood Circle is deployed on Vercel as two separate projects from this repository:
 
-### Expected Deployment Responsibilities
+| Vercel project | Root directory | Purpose |
+|---|---|---|
+| `api` | `api/` | Express 5 backend exposed as a serverless function |
+| `web` | `web/` | Next.js frontend that also proxies `/api/*` to the backend |
 
-- **Frontend hosting:** Next.js-compatible hosting
-- **Backend hosting:** Node.js-compatible hosting
-- **Database:** MongoDB Atlas
-- **Image hosting:** ImgBB
-- **Payments:** Stripe (Test Mode during development)
-- **AI:** Google Gemini
+### Request Flow in Production
+
+1. The browser calls the frontend origin for both application APIs (`/api/...`) and Better Auth (`/api/auth/...`).
+2. `web/next.config.ts` rewrites `/api/:path*` to `${API_PROXY_TARGET}/api/:path*`, so the frontend origin proxies every backend request.
+3. Better Auth runs on the backend under `/api/auth/*`. Because the browser reaches it through the frontend proxy, session cookies are same-origin and Better Auth still reports the frontend origin as its `BETTER_AUTH_URL`/issuer.
+4. The frontend API client requests a signed JWT from `/api/auth/token` and sends it to the proxied backend. The backend verifies JWTs using the frontend origin as issuer/audience and fetches JWKS from `SERVER_URL` (its own public origin) so verification does not round-trip through the proxy.
+5. The backend entrypoint `api/src/app.js` awaits the MongoDB connection before loading Better Auth (whose MongoDB adapter is created at module evaluation time), then exports the configured Express app. Local development continues to run through `api/src/server.js`.
+6. Rate limits (AI chat per user and public avatar uploads per client IP) are stored in MongoDB (`rateLimitBuckets` with a TTL index), so they are shared across serverless instances.
+
+The proxy keeps browser API and Better Auth calls same-origin, but it is not an exclusive security boundary: the backend Vercel URL is publicly reachable. Backend authentication, authorization, validation, and rate limiting remain mandatory; do not rely on the frontend proxy to hide or protect backend endpoints.
+
+### Production Environment Variables
+
+**Backend Vercel project (`api/`):**
+
+```
+NODE_ENV=production
+CLIENT_URL=https://<frontend-vercel-domain>
+SERVER_URL=https://<backend-vercel-domain>
+BETTER_AUTH_URL=https://<frontend-vercel-domain>
+MONGODB_URI=<MongoDB Atlas connection string>
+DB_NAME=blood_circle
+BETTER_AUTH_SECRET=<long random secret>
+IMGBB_API_KEY=<ImgBB API key>
+PAYMENT_ENABLED=false
+STRIPE_SECRET_KEY=<Stripe test secret key when payments are enabled>
+STRIPE_WEBHOOK_SECRET=<Stripe webhook signing secret when payments are enabled>
+STRIPE_MIN_AMOUNT_MINOR=50
+STRIPE_MAX_AMOUNT_MINOR=99999999
+GEMINI_API_KEY=<Google Gemini API key>
+GEMINI_MODEL=gemini-3.8-flash
+GOOGLE_CLIENT_ID=<optional Google OAuth client id>
+GOOGLE_CLIENT_SECRET=<optional Google OAuth client secret>
+```
+
+**Frontend Vercel project (`web/`):**
+
+```
+API_PROXY_TARGET=https://<backend-vercel-domain>
+```
+
+- Do not set `NEXT_PUBLIC_API_URL` or `NEXT_PUBLIC_BETTER_AUTH_URL` in production. When they are absent, the frontend uses same-origin `/api/...` and `/api/auth/...` paths.
+- `API_PROXY_TARGET` must be configured for every Vercel environment that runs a production build, including the Preview environment when Preview deployments are enabled. It must be the backend origin only (for example `https://blood-circle-api.vercel.app`, with no `/api` path). The production build fails clearly if it is missing.
+- `API_PROXY_TARGET` is a build-time rewrite value. Changing the proxy target requires a new build/deployment; updating a runtime environment variable alone does not rebuild the Next.js rewrites.
+- `BETTER_AUTH_URL` and `CLIENT_URL` must both use the frontend origin (`https://<frontend-vercel-domain>`) because the browser talks to Better Auth through the frontend proxy. If Preview deployments use a different frontend origin, configure matching preview auth origins or disable auth-dependent preview testing.
+- `SERVER_URL` must be the backend origin (`https://<backend-vercel-domain>`) so the backend can fetch JWKS directly.
+
+### Google OAuth Redirect URI
+
+When Google sign-in is enabled, register this authorized redirect URI in Google Cloud Console for the deployed frontend:
+
+```
+https://<frontend-vercel-domain>/api/auth/callback/google
+```
+
+The redirect URI uses the frontend origin because `/api/auth/*` is proxied through the frontend.
 
 ### Deployment Verification Checklist
 
-- Correct frontend API base URL (`NEXT_PUBLIC_API_URL`)
-- Correct backend public URL (`SERVER_URL`, `CLIENT_URL`)
-- CORS configuration
-- Better Auth base URL and trusted origins (`BETTER_AUTH_URL`)
+- Correct frontend proxy target (`API_PROXY_TARGET`) set for every frontend Vercel environment that runs a production build, including Preview when enabled
+- Correct backend public URL (`SERVER_URL`) and frontend URLs (`CLIENT_URL`, `BETTER_AUTH_URL`) on the backend project
+- No production `NEXT_PUBLIC_API_URL` or `NEXT_PUBLIC_BETTER_AUTH_URL` overriding same-origin paths
+- CORS configuration allows the frontend origin with credentials
 - Secure secrets (all `.env` values)
-- MongoDB network access
-- Stripe webhook URL and signing secret
-- Health endpoint availability
+- MongoDB Atlas network access allows Vercel serverless functions
+- Stripe webhook URL points to `https://<backend-vercel-domain>/api/fundings/webhook/stripe` and uses the matching signing secret
+- Google OAuth redirect URI matches the frontend proxy origin when enabled
+- Health endpoint availability at `https://<backend-vercel-domain>/api/health` and through the proxy at `https://<frontend-vercel-domain>/api/health`
 
 A successful local environment does not guarantee a successful production deployment. Production payment activation requires additional Stripe account and configuration verification.
 

@@ -496,6 +496,12 @@ Image uploads must be validated for:
 
 Do not trust arbitrary image URLs supplied by clients.
 
+Public registration avatar uploads are protected by a shared MongoDB-backed
+fixed-window limit of 10 requests per client IP per 10 minutes. Bucket updates
+are atomic, expired buckets are removed through a TTL index, and excess
+requests return `429 RATE_LIMITED` with `Retry-After`. If the rate-limit store
+is unavailable, the endpoint fails closed with `503 SERVICE_UNAVAILABLE`.
+
 ---
 
 ## 7. AI Integration Decisions
@@ -539,10 +545,12 @@ most 6 completed messages with `user` or `assistant` roles and trimmed content
 of 1–2,000 characters. The backend does not persist chats; bounded history is
 held by the frontend in React memory only for the current browser session.
 
-The server enforces a fixed-window limit of 10 requests per authenticated user
-per 60 seconds, returning `429 RATE_LIMITED` with `Retry-After`. The limiter is
-an in-memory, bounded, process-local map. It is not distributed, does not
-survive restart, and is not shared across instances or serverless workers.
+The server enforces a shared MongoDB-backed fixed-window limit of 10 requests
+per authenticated user per 60 seconds, returning `429 RATE_LIMITED` with
+`Retry-After` when exceeded. Bucket updates are atomic, and expired buckets are
+removed through a TTL index on the reset timestamp. If the rate-limit store is
+unavailable, requests fail closed with `503 SERVICE_UNAVAILABLE`. The limit is
+shared across API instances and serverless workers.
 
 The frontend route `/dashboard/chatbot` uses the centralized authenticated API
 client, is reachable from the role-aware dashboard navigation for every role,

@@ -356,7 +356,7 @@ Responsibilities:
 
 -   Receive chatbot messages.
 -   Validate untrusted input and bounded client-held history.
--   Apply the process-local per-user rate limit.
+-   Apply the shared MongoDB-backed per-user rate limit.
 -   Communicate with Google Gemini.
 -   Handle provider failures and safety blocks safely.
 -   Return safe educational responses with a fixed medical disclaimer.
@@ -369,12 +369,12 @@ Implementation:
     characters and optional `history` of at most 6 completed messages (each
     strict `{ role: "user" | "assistant", content }` with trimmed 1 to 2,000
     characters).
--   Rate limiting: fixed window of 10 requests per authenticated user per 60
-    seconds, keyed by the authenticated auth user ID. Requests are counted
-    before validation. The bounded in-memory map purges expired windows and
-    evicts the earliest-expiring bucket when full at 10,000 tracked users.
-    This is a single-process safeguard only; it resets on restart and is not
-    shared across instances or serverless workers.
+-   Rate limiting: shared MongoDB-backed fixed window of 10 requests per
+    authenticated user per 60 seconds, keyed by the authenticated auth user
+    ID. Requests are counted before validation. Bucket updates are atomic, and
+    expired buckets are removed through a TTL index on `resetAt`. Excess
+    requests return `429 RATE_LIMITED` with `Retry-After`; if the rate-limit
+    store is unavailable, requests fail closed with `503`.
 -   Gemini client: native `fetch` to the documented
     `POST /v1beta/models/{model}:generateContent` endpoint with the backend-only
     `GEMINI_API_KEY` in the `x-goog-api-key` header, a 15-second timeout, and
@@ -727,6 +727,8 @@ The initial application data model includes:
     history)
 -   `donationRequests`
 -   Payment or funding records.
+-   `rateLimitBuckets` for shared fixed-window rate-limit counters, with a TTL
+    index on `resetAt` for cleanup.
 
 Additional collections may be introduced only when required by an
 approved feature or persistence design. Volunteer-application approval and
@@ -759,9 +761,14 @@ Flow:
 Routes:
 
 - `POST /api/uploads/avatar` is public for pre-registration uploads and does
-  not persist a profile. Application-level rate limiting is not implemented;
-  production must provide edge/gateway rate limiting, abuse monitoring, and
-  ImgBB quota controls.
+  not persist a profile. It is protected by a shared MongoDB-backed fixed-window
+  rate limit of 10 requests per client IP per 10 minutes. The limiter runs
+  before validation and file handling, counts rejected requests, updates
+  buckets atomically, and relies on a TTL index to remove expired buckets.
+  Excess requests return `429 RATE_LIMITED` with `Retry-After`; if the store is
+  unavailable, the endpoint fails closed with `503`. Production should still
+  provide edge/gateway abuse monitoring and ImgBB quota controls as additional
+  controls.
 - `POST /api/users/me/avatar` requires a verified JWT and persists the
   approved URL only for the authenticated profile.
 
@@ -823,7 +830,7 @@ Flow:
 1.  Frontend sends a chatbot message and up to 6 completed history messages
     to the application API.
 2.  Backend authenticates and authorizes the active user.
-3.  Backend applies the per-user process-local rate limit.
+3.  Backend applies the shared MongoDB-backed per-user rate limit.
 4.  Backend validates the request body with strict schemas.
 5.  Backend builds the Gemini request with the server-controlled system
     instruction, bounded contents, and output token limit.
@@ -837,8 +844,10 @@ Flow:
     and keeps conversation state in React memory only.
 
 The frontend must never receive the Gemini API key or select the model.
-Rate limiting is process-local only and does not coordinate across multiple
-API instances or serverless workers.
+Rate limiting uses shared MongoDB fixed-window buckets keyed by the
+authenticated user ID, so it coordinates across API instances and serverless
+workers. Bucket updates are atomic, expired buckets are removed by a TTL
+index, and store failures fail closed with `503`.
 
 ------------------------------------------------------------------------
 

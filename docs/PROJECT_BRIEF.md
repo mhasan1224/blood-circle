@@ -627,9 +627,10 @@ The backend must handle provider errors and apply appropriate request limits.
 - Server-controlled education-only instruction, fixed medical disclaimer on
   every reply, fixed safe fallback for provider safety blocks, and sanitized
   provider errors that never expose secrets or provider details.
-- Process-local fixed-window limit of 10 requests per authenticated user per
-  60 seconds with `Retry-After` on `429`. It is bounded in memory but does not
-  coordinate across multiple API instances or serverless workers.
+- Shared MongoDB-backed fixed-window limit of 10 requests per authenticated
+  user per 60 seconds with `Retry-After` on `429`. Bucket updates are atomic,
+  expired buckets are removed by a TTL index, and the limit is shared across
+  API instances and serverless workers. Store failures fail closed with `503`.
 - No chat persistence. Bounded history is held in frontend React memory only
   and sent to the backend for conversational context.
 - Protected frontend page `/dashboard/chatbot` with a `Donation assistant`
@@ -657,6 +658,10 @@ Requirements:
 - Handle upload failures.
 - Return a safe image URL.
 - Never expose the ImgBB API key.
+- Protect the public registration avatar upload with a shared MongoDB-backed
+  fixed-window limit of 10 requests per client IP per 10 minutes, with atomic
+  bucket updates, TTL cleanup, `429` on excess, and fail-closed `503` when the
+  rate-limit store is unavailable.
 
 ---
 
@@ -769,8 +774,8 @@ readiness has been verified.
 The Gemini chatbot has implementation and mock-backed automated tests only;
 live Gemini responses with configured credentials are not yet verified.
 ImgBB avatar uploads have implementation and mock-backed automated tests only;
-live ImgBB credentials, provider delivery, and production abuse controls are not
-verified. Unverified items also include Stripe CLI test-mode webhook delivery
+live ImgBB credentials, provider delivery, and deployed rate-limit behavior are
+not verified. Unverified items also include Stripe CLI test-mode webhook delivery
 and live or production payment processing. Other unchecked requirements are not
 asserted as complete.
 
@@ -922,13 +927,12 @@ donation request, dashboard analytics, test-mode funding, and Gemini chatbot
 features are implemented. Remaining priorities are:
 
 1. Verify live Gemini responses with the configured key when the upstream model
-   is available (implementation and mock-backed tests are complete), and move
-   AI rate limiting to shared infrastructure before multi-instance production
-   deployment.
+   is available (implementation, shared rate limiting, and mock-backed tests
+   are complete).
 2. Verify test-mode Stripe webhook delivery end to end with the Stripe CLI.
-3. Verify ImgBB avatar delivery with dedicated live credentials and configure
-   production rate-limiting and abuse controls for the public registration
-   upload endpoint.
+3. Verify ImgBB avatar delivery with dedicated live credentials and verify the
+   public registration upload rate limit and additional abuse controls in the
+   deployed environment.
 4. Complete cross-feature end-to-end and deployment verification. Live payments
    remain disabled and unverified pending the production checks in Section 12.3.
 
