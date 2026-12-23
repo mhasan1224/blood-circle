@@ -1,3 +1,9 @@
+import {
+  getProductionApiPath,
+  getProductionAuthTokenPath,
+  isProductionRuntime,
+} from "./api-origin";
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: string | undefined;
@@ -92,12 +98,37 @@ const getApiError = (response: Response, body: unknown) => {
   return new ApiClientError(message, response.status, code);
 };
 
-const getSignedJwt = async (signal?: AbortSignal) => {
+const resolveTokenUrl = (): URL | string => {
+  if (isProductionRuntime()) {
+    return getProductionAuthTokenPath();
+  }
+
   const authBaseUrl = getConfiguredUrl(
     process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
     "NEXT_PUBLIC_BETTER_AUTH_URL",
   );
-  const tokenUrl = new URL("/api/auth/token", authBaseUrl);
+
+  return new URL("/api/auth/token", authBaseUrl);
+};
+
+const resolveApiUrl = (path: string): URL | string => {
+  if (isProductionRuntime()) {
+    return getProductionApiPath(path);
+  }
+
+  const apiBaseUrl = getConfiguredUrl(
+    process.env.NEXT_PUBLIC_API_URL,
+    "NEXT_PUBLIC_API_URL",
+  );
+
+  return new URL(
+    path.replace(/^\/+/, ""),
+    apiBaseUrl.href.endsWith("/") ? apiBaseUrl : `${apiBaseUrl.href}/`,
+  );
+};
+
+const getSignedJwt = async (signal?: AbortSignal) => {
+  const tokenUrl = resolveTokenUrl();
 
   let response: Response;
 
@@ -132,14 +163,7 @@ export const requestApiData = async (
   path: string,
   options: RequestOptions = {},
 ): Promise<unknown> => {
-  const apiBaseUrl = getConfiguredUrl(
-    process.env.NEXT_PUBLIC_API_URL,
-    "NEXT_PUBLIC_API_URL",
-  );
-  const apiUrl = new URL(
-    path.replace(/^\/+/, ""),
-    apiBaseUrl.href.endsWith("/") ? apiBaseUrl : `${apiBaseUrl.href}/`,
-  );
+  const apiUrl = resolveApiUrl(path);
   const token =
     options.authentication === "none"
       ? undefined

@@ -70,6 +70,10 @@ vi.mock("sonner", () => ({
   },
 }));
 
+const setTextValue = (label: string, value: string) => {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+};
+
 const fillRegistrationForm = async (
   user: ReturnType<typeof userEvent.setup>,
   overrides: Partial<{
@@ -78,17 +82,11 @@ const fillRegistrationForm = async (
     confirmPassword: string;
   }> = {},
 ) => {
-  await user.type(screen.getByLabelText("Full name"), "Samira Hasan");
-  await user.type(
-    screen.getByLabelText("Email address"),
-    overrides.email ?? "samira@example.com",
-  );
-  await user.type(
-    screen.getByLabelText("Password"),
-    overrides.password ?? "example-password",
-  );
-  await user.type(
-    screen.getByLabelText("Confirm password"),
+  setTextValue("Full name", "Samira Hasan");
+  setTextValue("Email address", overrides.email ?? "samira@example.com");
+  setTextValue("Password", overrides.password ?? "example-password");
+  setTextValue(
+    "Confirm password",
     overrides.confirmPassword ?? overrides.password ?? "example-password",
   );
   await user.selectOptions(screen.getByLabelText("Blood group"), "O+");
