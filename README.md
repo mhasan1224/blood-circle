@@ -19,8 +19,8 @@ Blood Circle is a blood donation platform designed to connect blood donors with 
 - **Donor confirmation workflow** — Donors can confirm willingness to donate, moving requests from pending to in progress
 - **Dashboards** — Role-aware donor, volunteer, and admin dashboards
 - **User management** — Admin can view, block, unblock, and promote users
-- **Funding** — Stripe Test Mode contributions with webhook verification
-- **AI chatbot** — Backend-only Google Gemini integration for blood donation education
+- **Funding** — Stripe Test Mode contributions with verified webhook processing (Test Mode only)
+- **AI chatbot** — Backend-only Google Gemini integration for blood donation education, available as a dedicated chatbot page and a floating sticky assistant across authenticated dashboard routes
 
 ### User Roles
 
@@ -39,7 +39,7 @@ Blood Circle is a blood donation platform designed to connect blood donors with 
 | Payment | Stripe 23.4.0 (USD, Test Mode) |
 | External AI | Google Gemini API (backend-only) |
 | External Image | ImgBB (backend-only avatar uploads) |
-| Testing | Node.js built-in test runner, Supertest, Vitest 4.1.12 |
+| Testing | Node.js built-in test runner, Supertest, Vitest 4.1.12, Playwright |
 
 ## Repository Structure
 
@@ -166,7 +166,7 @@ The frontend runs on port 3000 by default. Open `http://localhost:3000` in your 
 
 ### Testing
 
-- **Backend tests:** `cd api && npm test` — Uses Node.js built-in test runner with Supertest for HTTP integration tests. External services (Stripe, ImgBB, Gemini) are tested with mocks.
+- **Backend tests:** `cd api && npm test` — Uses Node.js built-in test runner with Supertest for HTTP integration tests. Automated tests mock external services (Stripe, ImgBB, Gemini); manual production verification is documented in Important Notes.
 - **Frontend tests:** `cd web && npm test` — Uses Vitest with React Testing Library.
 - **Lint:** `cd web && npm run lint` — Runs ESLint on the frontend.
 - **Typecheck:** `cd web && npx tsc --noEmit` — Runs TypeScript type checking on the frontend.
@@ -229,7 +229,7 @@ Authenticated users can initiate USD contributions through Stripe Checkout. Paym
 
 ### AI Chatbot
 
-Authenticated users can ask general blood donation education questions through the protected `/dashboard/chatbot` page. The backend calls Google Gemini with a server-controlled system instruction that limits responses to blood donation education and appends a fixed medical disclaimer to every reply.
+Authenticated users can ask general blood donation education questions through the protected `/dashboard/chatbot` page or through the floating sticky donation assistant available across authenticated dashboard routes. Both interfaces reuse the same conversation logic and backend API integration. The backend calls Google Gemini with a server-controlled system instruction that limits responses to blood donation education and appends a fixed medical disclaimer to every reply.
 
 ## External Integrations
 
@@ -238,21 +238,21 @@ Authenticated users can ask general blood donation education questions through t
 - **Purpose:** Process USD contributions through Stripe Checkout in Test Mode
 - **Configuration:** Backend-only secret key and webhook secret; configured through environment variables
 - **Security:** Webhook signatures are verified using the original request body; frontend never determines payment success
-- **Status:** Test Mode only; implementation covered by mock-backed automated tests
+- **Status:** Stripe Test Mode only; live payment mode is not enabled. A Stripe Test Mode `checkout.session.completed` webhook was successfully delivered with HTTP 200 OK, and a test contribution was confirmed and included in verified funding.
 
 ### Google Gemini (AI Chatbot)
 
 - **Purpose:** Provide general blood donation education responses
 - **Configuration:** Backend-only API key; model defaults to `gemini-3.8-flash`; 15-second request timeout
 - **Security:** API key is sent only in the `x-goog-api-key` header; never exposed to frontend or clients
-- **Status:** Implementation and mock-backed tests complete; live provider responses not yet verified
+- **Status:** Implemented, deployed, and verified with a successful live Gemini response in production. Automated tests use mocked provider responses.
 
 ### ImgBB (Image Hosting)
 
 - **Purpose:** Host user avatar images
 - **Configuration:** Backend-only API key; 2 MB file size limit; validated MIME types and magic-byte signatures
 - **Security:** API key is backend-only; returned URLs are validated against the approved `i.ibb.co` host policy
-- **Status:** Implementation covered by mock-backed automated tests
+- **Status:** Implemented and verified with a successful production avatar upload test. Automated tests use mocked provider responses.
 
 ## Testing Instructions
 
@@ -264,7 +264,7 @@ From the `api/` directory:
 npm test
 ```
 
-Runs all backend unit and integration tests using the Node.js built-in test runner. External services are mocked; tests do not depend on live Stripe, ImgBB, or Gemini services.
+Runs all backend unit and integration tests using the Node.js built-in test runner. Automated tests mock external services and do not depend on live Stripe, ImgBB, or Gemini services; manual production verification is documented in Important Notes.
 
 ### Frontend Tests
 
@@ -383,7 +383,7 @@ E2E tests avoid live external providers at the frontend API boundary:
   with a canned educational response, so the backend does not call Gemini
 - **Stripe** - No Stripe checkout or webhook flow is exercised by the E2E suite
 
-The automated E2E tests do not require live ImgBB, Gemini, or Stripe requests.
+The automated E2E tests do not require live ImgBB, Gemini, or Stripe requests. Automated E2E coverage is separate from manual production verification recorded in Important Notes.
 
 ### Known Limitations
 
@@ -394,13 +394,16 @@ The automated E2E tests do not require live ImgBB, Gemini, or Stripe requests.
   automatic admin promotion.
 - Role-based E2E coverage verifies that a donor cannot access admin-only routes
   and does not see admin-only navigation.
-- Live provider verification (Stripe webhooks, Gemini responses, ImgBB uploads, Google OAuth) is not performed
+- The automated E2E suite does not exercise live Stripe webhooks, live Gemini responses, live ImgBB uploads, or Google OAuth; those flows are outside the automated browser suite, and manual production verification status is recorded in Important Notes
 - Set `DB_NAME=blood-circle-e2e-tests` on the API process to keep E2E data in a
   dedicated local database
 
 ## Deployment Guidance
 
 Blood Circle is deployed on Vercel as two separate projects from this repository:
+
+- **Frontend:** `https://blood-circle-web.vercel.app`
+- **Backend:** `https://blood-circle-api.vercel.app`
 
 | Vercel project | Root directory | Purpose |
 |---|---|---|
@@ -424,16 +427,16 @@ The proxy keeps browser API and Better Auth calls same-origin, but it is not an 
 
 ```
 NODE_ENV=production
-CLIENT_URL=https://<frontend-vercel-domain>
-SERVER_URL=https://<backend-vercel-domain>
-BETTER_AUTH_URL=https://<frontend-vercel-domain>
+CLIENT_URL=https://blood-circle-web.vercel.app
+SERVER_URL=https://blood-circle-api.vercel.app
+BETTER_AUTH_URL=https://blood-circle-web.vercel.app
 MONGODB_URI=<MongoDB Atlas connection string>
 DB_NAME=blood_circle
 BETTER_AUTH_SECRET=<long random secret>
 IMGBB_API_KEY=<ImgBB API key>
-PAYMENT_ENABLED=false
-STRIPE_SECRET_KEY=<Stripe test secret key when payments are enabled>
-STRIPE_WEBHOOK_SECRET=<Stripe webhook signing secret when payments are enabled>
+PAYMENT_ENABLED=true
+STRIPE_SECRET_KEY=<Stripe test secret key>
+STRIPE_WEBHOOK_SECRET=<Stripe webhook signing secret for Test Mode>
 STRIPE_MIN_AMOUNT_MINOR=50
 STRIPE_MAX_AMOUNT_MINOR=99999999
 GEMINI_API_KEY=<Google Gemini API key>
@@ -442,24 +445,26 @@ GOOGLE_CLIENT_ID=<optional Google OAuth client id>
 GOOGLE_CLIENT_SECRET=<optional Google OAuth client secret>
 ```
 
+- `PAYMENT_ENABLED=true` enables Stripe Test Mode checkout and webhook processing. Only Stripe test credentials (`sk_test_...`) are supported; live payment mode is not enabled.
+
 **Frontend Vercel project (`web/`):**
 
 ```
-API_PROXY_TARGET=https://<backend-vercel-domain>
+API_PROXY_TARGET=https://blood-circle-api.vercel.app
 ```
 
 - Do not set `NEXT_PUBLIC_API_URL` or `NEXT_PUBLIC_BETTER_AUTH_URL` in production. When they are absent, the frontend uses same-origin `/api/...` and `/api/auth/...` paths.
-- `API_PROXY_TARGET` must be configured for every Vercel environment that runs a production build, including the Preview environment when Preview deployments are enabled. It must be the backend origin only (for example `https://blood-circle-api.vercel.app`, with no `/api` path). The production build fails clearly if it is missing.
+- `API_PROXY_TARGET` must be configured for every Vercel environment that runs a production build, including the Preview environment when Preview deployments are enabled. It must be the backend origin only (`https://blood-circle-api.vercel.app`, with no `/api` path). The production build fails clearly if it is missing.
 - `API_PROXY_TARGET` is a build-time rewrite value. Changing the proxy target requires a new build/deployment; updating a runtime environment variable alone does not rebuild the Next.js rewrites.
-- `BETTER_AUTH_URL` and `CLIENT_URL` must both use the frontend origin (`https://<frontend-vercel-domain>`) because the browser talks to Better Auth through the frontend proxy. If Preview deployments use a different frontend origin, configure matching preview auth origins or disable auth-dependent preview testing.
-- `SERVER_URL` must be the backend origin (`https://<backend-vercel-domain>`) so the backend can fetch JWKS directly.
+- `BETTER_AUTH_URL` and `CLIENT_URL` must both use the frontend origin (`https://blood-circle-web.vercel.app`) because the browser talks to Better Auth through the frontend proxy. If Preview deployments use a different frontend origin, configure matching preview auth origins or disable auth-dependent preview testing.
+- `SERVER_URL` must be the backend origin (`https://blood-circle-api.vercel.app`) so the backend can fetch JWKS directly.
 
 ### Google OAuth Redirect URI
 
 When Google sign-in is enabled, register this authorized redirect URI in Google Cloud Console for the deployed frontend:
 
 ```
-https://<frontend-vercel-domain>/api/auth/callback/google
+https://blood-circle-web.vercel.app/api/auth/callback/google
 ```
 
 The redirect URI uses the frontend origin because `/api/auth/*` is proxied through the frontend.
@@ -472,11 +477,11 @@ The redirect URI uses the frontend origin because `/api/auth/*` is proxied throu
 - CORS configuration allows the frontend origin with credentials
 - Secure secrets (all `.env` values)
 - MongoDB Atlas network access allows Vercel serverless functions
-- Stripe webhook URL points to `https://<backend-vercel-domain>/api/fundings/webhook/stripe` and uses the matching signing secret
-- Google OAuth redirect URI matches the frontend proxy origin when enabled
-- Health endpoint availability at `https://<backend-vercel-domain>/api/health` and through the proxy at `https://<frontend-vercel-domain>/api/health`
+- Stripe Test Mode webhook URL points to `https://blood-circle-api.vercel.app/api/fundings/webhook/stripe` and uses the matching signing secret
+- Google OAuth redirect URI matches `https://blood-circle-web.vercel.app/api/auth/callback/google` when enabled
+- Health endpoint availability at `https://blood-circle-api.vercel.app/api/health` and through the proxy at `https://blood-circle-web.vercel.app/api/health`
 
-A successful local environment does not guarantee a successful production deployment. Production payment activation requires additional Stripe account and configuration verification.
+A successful local environment does not by itself guarantee production behavior. Live Stripe payment mode is not enabled; only Stripe Test Mode has been configured and verified.
 
 ## Relevant Links
 
@@ -491,8 +496,17 @@ The following documentation files are located in the `docs/` directory:
 
 ## Important Notes
 
-- **No live provider verification:** Stripe Test Mode webhook delivery, live Gemini responses, and live ImgBB avatar delivery have not been verified end-to-end. These features are implemented and covered by mock-backed automated tests only.
-- **E2E coverage:** Playwright browser tests cover authentication, dashboard access, profile management, donation request creation, donor search, chatbot access and interaction, and donor denial of admin-only routes.
-- **Stripe Test Mode only:** Payment processing is configured for Stripe Test Mode. Live mode is not enabled and requires production verification.
-- **No secrets committed:** Real `.env` files are gitignored. Only `.env.example` files are tracked in version control.
+| Feature | Status |
+|---|---|
+| Stripe Test Mode webhook | Verified — `checkout.session.completed` successfully delivered with HTTP 200 OK |
+| Stripe test contribution | Verified — contribution confirmed and included in verified funding |
+| Gemini live response | Verified — successfully tested in production |
+| ImgBB avatar upload | Verified — production avatar upload tested successfully |
+| Floating Sticky Chatbot | Verified — tested in production across dashboard routes |
+| Live Stripe payments | Not enabled — Stripe Test Mode only |
+
+- **Stripe Test Mode only:** Payment processing is configured for Stripe Test Mode. Live payment mode is not enabled.
+- **Gemini integration:** Gemini chatbot integration is implemented, deployed, and successfully tested with a live production response.
+- **E2E coverage:** Playwright browser tests cover only the workflows supported by the existing E2E test files and execution history. Automated E2E coverage is separate from manual production verification.
+- **Secrets:** Real `.env` files are gitignored. Only `.env.example` files are tracked in version control.
 
